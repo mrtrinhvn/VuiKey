@@ -133,8 +133,15 @@ class VuiKeyEngine(var config: VuiKeyConfig = VuiKeyConfig()) {
         }
 
         if (config.smartEnglish && isEnglishOnlyPrefix(syllable, ch)) {
+            val oldSyl = ArrayList(syllable)
+            syllable.clear()
+            syllable.addAll(rawHistory)
             wordSealed = true
-            syllable.add(ch)
+            val oldPlusCh = oldSyl.joinToString("") + ch
+            if (oldPlusCh != currentSyllable) {
+                val (bs, ins) = computeMinimalDiff(oldSyl, syllable)
+                return VuiKeyAction(swallow = true, backspaces = bs, commitText = ins)
+            }
             return VuiKeyAction(swallow = false)
         }
 
@@ -413,26 +420,30 @@ class VuiKeyEngine(var config: VuiKeyConfig = VuiKeyConfig()) {
 
         // 3. Vowel shape modifiers: a, e, o or VNI 6
         if ((useTelex && (lc == 'a' || lc == 'e' || lc == 'o')) || (useVNI && lc == '6')) {
-            for (i in (dec.vowelEnd - 1) downTo dec.vowelStart) {
-                val meta = runeToMeta[syl[i]] ?: continue
-                if (lc != '6' && meta.ascii != lc) continue
-                when (meta.base.lowercaseChar()) {
-                    'a' -> {
-                        syl[i] = changeVowelShape(syl[i], 'â')
-                        return Triple(rebalanceTone(syl, config.modernToneStyle), true, false)
-                    }
-                    'e' -> {
-                        syl[i] = changeVowelShape(syl[i], 'ê')
-                        return Triple(rebalanceTone(syl, config.modernToneStyle), true, false)
-                    }
-                    'o' -> {
-                        syl[i] = changeVowelShape(syl[i], 'ô')
-                        return Triple(rebalanceTone(syl, config.modernToneStyle), true, false)
-                    }
-                    'â', 'ê', 'ô' -> {
-                        syl[i] = changeVowelShape(syl[i], meta.ascii)
-                        syl.add(ch)
-                        return Triple(syl, true, true)
+            val skipStopVCV = lc != '6' && dec.finalConsonants.isNotEmpty() && dec.vowels.size == 1 &&
+                isStopFinal(lowerASCIIString(dec.finalConsonants)) && syllableTone(syl) == Tone.NONE
+            if (!skipStopVCV) {
+                for (i in (dec.vowelEnd - 1) downTo dec.vowelStart) {
+                    val meta = runeToMeta[syl[i]] ?: continue
+                    if (lc != '6' && meta.ascii != lc) continue
+                    when (meta.base.lowercaseChar()) {
+                        'a' -> {
+                            syl[i] = changeVowelShape(syl[i], 'â')
+                            return Triple(rebalanceTone(syl, config.modernToneStyle), true, false)
+                        }
+                        'e' -> {
+                            syl[i] = changeVowelShape(syl[i], 'ê')
+                            return Triple(rebalanceTone(syl, config.modernToneStyle), true, false)
+                        }
+                        'o' -> {
+                            syl[i] = changeVowelShape(syl[i], 'ô')
+                            return Triple(rebalanceTone(syl, config.modernToneStyle), true, false)
+                        }
+                        'â', 'ê', 'ô' -> {
+                            syl[i] = changeVowelShape(syl[i], meta.ascii)
+                            syl.add(ch)
+                            return Triple(syl, true, true)
+                        }
                     }
                 }
             }
@@ -591,18 +602,27 @@ class VuiKeyEngine(var config: VuiKeyConfig = VuiKeyConfig()) {
             "oai", "oao", "oay", "oeo", "uây", "uôi", "ươi", "ươu"
         )
 
-        private val invalidEnglishStarts2 = setOf(
-            "bl", "br", "cl", "cr", "dr",
-            "fl", "fr", "gl", "gr", "kn",
-            "pl", "pr", "sc", "sk", "sl",
-            "sm", "sn", "sp", "sr", "st",
-            "sw", "tw", "wr", "sh", "wh",
-            "ck", "ab", "ad", "ag",
-            "ak", "al", "ar", "av"
+        private val validVowelClusters = setOf(
+            "a", "e", "i", "o", "u", "y",
+            "ai", "ao", "au", "ay",
+            "eo", "eu",
+            "ia", "ie", "iu",
+            "oa", "oe", "oi", "oo",
+            "ua", "ue", "ui", "uo", "uu", "uy",
+            "ye",
+            "ieu", "yeu",
+            "oai", "oay", "oao", "oeo",
+            "uai", "uay", "uoi", "uou",
+            "uya", "uye", "uyu"
         )
 
-        private val invalidEnglishStarts3 = setOf(
-            "thr", "chr", "str", "spr", "scr", "shr", "spl"
+        private val openMultiVowelNuclei = setOf(
+            "ie", "ye", "oa", "oe", "oo",
+            "ua", "ue", "uo", "uy", "uye"
+        )
+
+        private val invalidTwoCharStarts = setOf(
+            "ab", "ad", "ag", "ak", "al", "ar", "av"
         )
 
         private val commonEnglishTechWords = setOf(
@@ -641,9 +661,16 @@ class VuiKeyEngine(var config: VuiKeyConfig = VuiKeyConfig()) {
             "cold", "gold", "bold", "told", "sold", "open",
             "item", "items", "icon", "icons", "edit", "init",
             "unit", "exit", "admin", "login", "token", "panel",
-            "level", "hotel", "pixel", "local", "total", "final",
+            "level", "levels", "hotel", "pixel", "local", "total", "final",
             "arrow", "arrows", "array", "arrays", "error", "errors",
-            "allow", "asset", "assets", "async", "audio", "about"
+            "allow", "asset", "assets", "async", "audio", "about",
+            "reset", "resets", "select", "selects",
+            "inter", "internet", "interface", "internal",
+            "robot", "robots", "motor", "motors",
+            "doctor", "doctors", "color", "colors",
+            "editor", "editors", "monitor", "monitors",
+            "data", "photo", "photos", "develop", "develops",
+            "event", "events", "element", "elements", "general"
         )
 
         fun computeMinimalDiff(oldSyl: List<Char>, newSyl: List<Char>): Pair<Int, String> {
@@ -748,29 +775,112 @@ class VuiKeyEngine(var config: VuiKeyConfig = VuiKeyConfig()) {
             return sb.toString()
         }
 
-        private fun isEnglishOnlyPrefix(syl: List<Char>, nextCh: Char): Boolean {
-            val combined = ArrayList(syl).apply { add(nextCh) }
-            val s = lowerBaseString(combined)
-            return when (s.length) {
-                1 -> s == "f" || s == "j" || s == "w" || s == "z"
-                2 -> invalidEnglishStarts2.contains(s)
-                3 -> invalidEnglishStarts3.contains(s)
+        private fun isStopFinal(finalLower: String): Boolean =
+            finalLower == "c" || finalLower == "ch" || finalLower == "p" || finalLower == "t"
+
+        private fun syllableTone(syl: List<Char>): Tone {
+            for (r in syl) {
+                val meta = runeToMeta[r]
+                if (meta != null && meta.tone != Tone.NONE) {
+                    return meta.tone
+                }
+            }
+            return Tone.NONE
+        }
+
+        private fun hasVietnameseMarkOrTone(syl: List<Char>): Boolean {
+            for (r in syl) {
+                if (r == 'đ' || r == 'Đ') return true
+                val meta = runeToMeta[r]
+                if (meta != null && (meta.tone != Tone.NONE || meta.base.lowercaseChar() != meta.ascii)) {
+                    return true
+                }
+            }
+            return false
+        }
+
+        private fun violatesOrthographicInitialVowel(initLower: String, firstVowel: Char): Boolean {
+            val meta = runeToMeta[firstVowel] ?: return false
+            val vAsc = meta.ascii
+            return when (initLower) {
+                "c" -> vAsc == 'e' || vAsc == 'i' || vAsc == 'y'
+                "g" -> vAsc == 'e'
+                "gh", "ngh" -> vAsc != 'e' && vAsc != 'i'
+                "ng" -> vAsc == 'e' || vAsc == 'i' || vAsc == 'y'
                 else -> false
             }
         }
 
-        private fun checkAutoRestoreEnglish(currentSyl: List<Char>, rawHistory: List<Char>): Boolean {
-            if (rawHistory.size < 3) return false
-            val rawLower = rawHistory.joinToString("") { it.lowercaseChar().toString() }
-            if (commonEnglishTechWords.contains(rawLower)) return true
+        private fun isEnglishOnlyPrefix(syl: List<Char>, nextCh: Char): Boolean {
+            if (nextCh.isDigit()) return false
+            val combined = ArrayList(syl).apply { add(nextCh) }
+            val dec = decompose(combined)
+            val initLower = lowerBaseString(dec.initial)
 
-            val baseLower = lowerBaseString(currentSyl)
-            if (baseLower.any { "ăâđêôơư".indexOf(it) >= 0 }) return false
+            if (dec.vowels.isEmpty()) {
+                if (initLower == "dd" || initLower == "đd" || initLower == "q") return false
+                if (nextCh.lowercaseChar() == 'w' && syl.isNotEmpty() && validInitials.contains(lowerBaseString(syl))) {
+                    return false
+                }
+                return !validInitials.contains(initLower)
+            }
+
+            if (initLower == "q" && dec.vowels.size == 1 && runeToMeta[dec.vowels[0]]?.ascii == 'u' && dec.finalConsonants.isEmpty()) {
+                return false
+            }
+
+            if (!validInitials.contains(initLower)) return true
+            if (violatesOrthographicInitialVowel(initLower, dec.vowels[0])) return true
+            if (combined.size == 2 && invalidTwoCharStarts.contains(lowerBaseString(combined))) return true
+            return false
+        }
+
+        private fun checkAutoRestoreEnglish(currentSyl: List<Char>, rawHistory: List<Char>): Boolean {
+            if (rawHistory.size < 2) return false
+            val rawLower = rawHistory.joinToString("") { it.lowercaseChar().toString() }
+            if (rawHistory.size >= 3 && commonEnglishTechWords.contains(rawLower)) return true
 
             val dec = decompose(currentSyl)
+            val initLower = lowerBaseString(dec.initial)
+            if (dec.vowels.isEmpty()) {
+                if (initLower != "dd" && initLower != "đd" && initLower != "q" && !validInitials.contains(initLower)) {
+                    return true
+                }
+                return false
+            }
+
+            if (initLower == "q" && dec.vowels.size == 1 && runeToMeta[dec.vowels[0]]?.ascii == 'u' && dec.finalConsonants.isEmpty()) {
+                return false
+            }
+
+            if (!validInitials.contains(initLower) || violatesOrthographicInitialVowel(initLower, dec.vowels[0])) {
+                return true
+            }
+
+            if (dec.vowels.size > 3) return true
+            val vASC = lowerASCIIString(dec.vowels)
+            if (!validVowelClusters.contains(vASC)) return true
+
             if (dec.finalConsonants.isNotEmpty()) {
                 for (r in dec.finalConsonants) {
-                    if (isVietnameseVowel(r)) return true
+                    if (isVietnameseVowel(r) || r == 'đ' || r == 'Đ') return true
+                }
+                val finalLower = lowerASCIIString(dec.finalConsonants)
+                if (!validFinals.contains(finalLower)) return true
+                if (dec.vowels.size >= 2) {
+                    val vBase = lowerBaseString(dec.vowels)
+                    if (closedVowelNuclei.contains(vBase) || !openMultiVowelNuclei.contains(vASC)) {
+                        return true
+                    }
+                }
+                if (isStopFinal(finalLower) && lowerBaseString(currentSyl).none { "ăâđêôơư".indexOf(it) >= 0 }) {
+                    val tone = syllableTone(currentSyl)
+                    if (tone == Tone.HUYEN || tone == Tone.HOI || tone == Tone.NGA) {
+                        val lastRaw = rawHistory.last().lowercaseChar()
+                        if (lastRaw == 'c' || lastRaw == 'p' || lastRaw == 't' || lastRaw == 'h') {
+                            return true
+                        }
+                    }
                 }
             }
             return false
@@ -823,16 +933,19 @@ class VuiKeyEngine(var config: VuiKeyConfig = VuiKeyConfig()) {
             val dec = decompose(syl)
             if (dec.vowels.isEmpty()) return false
 
+            if (!hasVietnameseMarkOrTone(syl)) return false
+            if (dec.finalConsonants.isNotEmpty() && isStopFinal(lowerASCIIString(dec.finalConsonants)) && syllableTone(syl) == Tone.NONE) {
+                return false
+            }
+
             if (isModifierForSyllable(dec, ch, mode)) return false
 
             val lc = ch.lowercaseChar()
+            if (lc == 'f' || lc == 'j' || lc == 'w' || lc == 'z') return false
 
             if (dec.finalConsonants.isNotEmpty()) {
                 val newFinal = lowerASCIIString(dec.finalConsonants) + lc
                 if (validFinals.contains(newFinal)) return false
-                if (isVietnameseVowel(ch) && syl.joinToString("").equals(lowerASCIIString(syl), ignoreCase = true)) {
-                    return false
-                }
                 return true
             }
 

@@ -84,6 +84,82 @@ var closedVowelNuclei = map[string]bool{
 	"oai": true, "oao": true, "oay": true, "oeo": true, "uây": true, "uôi": true, "ươi": true, "ươu": true,
 }
 
+// validVowelClusters contains all valid 1-, 2-, and 3-vowel ASCII nuclei in Vietnamese orthography.
+// Any vowel cluster outside this set (such as "ea" in "year"/"hear"/"search", "ou" in "house"/"your"/"source",
+// "ei"/"ey" in "weird"/"they", "io" in "audio"/"video"/"action", "oy" in "boy"/"enjoy") never exists in Vietnamese.
+var validVowelClusters = map[string]bool{
+	// 1 vowel
+	"a": true, "e": true, "i": true, "o": true, "u": true, "y": true,
+	// 2 vowels
+	"ai": true, "ao": true, "au": true, "ay": true,
+	"eo": true, "eu": true,
+	"ia": true, "ie": true, "iu": true,
+	"oa": true, "oe": true, "oi": true, "oo": true,
+	"ua": true, "ue": true, "ui": true, "uo": true, "uu": true, "uy": true,
+	"ye": true,
+	// 3 vowels
+	"ieu": true, "yeu": true,
+	"oai": true, "oay": true, "oao": true, "oeo": true,
+	"uai": true, "uay": true, "uoi": true, "uou": true,
+	"uya": true, "uye": true, "uyu": true,
+}
+
+// openMultiVowelNuclei contains the only 2- or 3-vowel ASCII clusters that can take a final consonant in Vietnamese.
+var openMultiVowelNuclei = map[string]bool{
+	"ie": true, "ye": true, "oa": true, "oe": true, "oo": true,
+	"ua": true, "ue": true, "uo": true, "uy": true, "uye": true,
+}
+
+func isStopFinal(finalLower string) bool {
+	return finalLower == "c" || finalLower == "ch" || finalLower == "p" || finalLower == "t"
+}
+
+func syllableTone(syl []rune) Tone {
+	for _, r := range syl {
+		if meta, ok := runeToMeta[r]; ok && meta.tone != ToneNone {
+			return meta.tone
+		}
+	}
+	return ToneNone
+}
+
+func hasVietnameseMarkOrTone(syl []rune) bool {
+	for _, r := range syl {
+		if r == 'đ' || r == 'Đ' {
+			return true
+		}
+		if meta, ok := runeToMeta[r]; ok {
+			if meta.tone != ToneNone || unicode.ToLower(meta.base) != meta.ascii {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func violatesOrthographicInitialVowel(initLower string, firstVowel rune) bool {
+	meta, ok := runeToMeta[firstVowel]
+	if !ok {
+		return false
+	}
+	vAsc := meta.ascii
+	switch initLower {
+	case "c":
+		// In Vietnamese, /k/ before e, ê, i, y is always written 'k', never 'c' (protects center, city, cyber, cell...)
+		return vAsc == 'e' || vAsc == 'i' || vAsc == 'y'
+	case "g":
+		// In Vietnamese, /ɣ/ before e, ê is always written 'gh', never 'g' (protects get, gen, general, gear, gemini...)
+		return vAsc == 'e'
+	case "gh", "ngh":
+		// In Vietnamese, 'gh' and 'ngh' only precede e, ê, i (protects ghost, github, ghana...)
+		return vAsc != 'e' && vAsc != 'i'
+	case "ng":
+		// In Vietnamese, /ŋ/ before e, ê, i, y is always written 'ngh', never 'ng'
+		return vAsc == 'e' || vAsc == 'i' || vAsc == 'y'
+	}
+	return false
+}
+
 func lowerASCIIString(runes []rune) string {
 	var b strings.Builder
 	for _, r := range runes {
@@ -113,31 +189,43 @@ func lowerBaseString(runes []rune) string {
 	return b.String()
 }
 
-// isEnglishOnlyPrefix detects non-Vietnamese English prefixes (like "cl", "br", "st", "sh", "window", "view", "fix").
+// isEnglishOnlyPrefix detects non-Vietnamese prefixes using Vietnamese initial consonant phonotactics
+// (such as "mm" in "mmopot", "cl", "br", "st", "sh", "str", "f", "j", "w", "z", "ce", "ci", "ge", "gho").
 func isEnglishOnlyPrefix(syl []rune, nextCh rune) bool {
+	if unicode.IsDigit(nextCh) {
+		return false
+	}
 	combined := append(append([]rune(nil), syl...), nextCh)
-	s := lowerBaseString(combined)
-	if len(s) == 1 {
-		// Starting a word with f, j, w, z in English (file, json, window, zero)
-		return s == "f" || s == "j" || s == "w" || s == "z"
-	}
-	if len(s) == 2 {
-		// Consonant clusters that never start a Vietnamese word
-		invalidStarts := map[string]bool{
-			"bl": true, "br": true, "cl": true, "cr": true, "dr": true,
-			"fl": true, "fr": true, "gl": true, "gr": true, "kn": true,
-			"pl": true, "pr": true, "sc": true, "sk": true, "sl": true,
-			"sm": true, "sn": true, "sp": true, "sr": true, "st": true,
-			"sw": true, "tw": true, "wr": true, "sh": true, "wh": true,
-			"ck": true, "ab": true, "ad": true, "ag": true,
-			"ak": true, "al": true, "ar": true, "av": true,
+	dec := decompose(combined)
+	initLower := lowerBaseString(dec.initial)
+
+	if len(dec.vowels) == 0 {
+		// Allow "dd"/"đd" (Telex prefix/undo before tryTransform) and "q" (waiting for 'u')
+		if initLower == "dd" || initLower == "đd" || initLower == "q" {
+			return false
 		}
-		if invalidStarts[s] {
-			return true
+		// Allow shorthand 'w' -> 'ư' after a valid Vietnamese initial consonant (e.g. "phw", "nhw", "thw")
+		if unicode.ToLower(nextCh) == 'w' && len(syl) > 0 && validInitials[lowerBaseString(syl)] {
+			return false
 		}
+		return !validInitials[initLower]
 	}
-	if len(s) == 3 {
-		if s == "thr" || s == "chr" || s == "str" || s == "spr" || s == "scr" || s == "shr" || s == "spl" {
+
+	// Allow "qu" prefix when 'u' is the only vowel typed so far (before the main vowel arrives)
+	if initLower == "q" && len(dec.vowels) == 1 && runeToMeta[dec.vowels[0]].ascii == 'u' && len(dec.final) == 0 {
+		return false
+	}
+
+	if !validInitials[initLower] {
+		return true
+	}
+	if violatesOrthographicInitialVowel(initLower, dec.vowels[0]) {
+		return true
+	}
+	if len(combined) == 2 {
+		s := lowerBaseString(combined)
+		switch s {
+		case "ab", "ad", "ag", "ak", "al", "ar", "av":
 			return true
 		}
 	}
@@ -145,7 +233,7 @@ func isEnglishOnlyPrefix(syl []rune, nextCh rune) bool {
 }
 
 // commonEnglishTechWords contains high-frequency English words whose keystrokes collide with Telex
-// (e.g. "test" = t-e-s-t -> "tét", "list" = l-i-s-t -> "lít", "post" = p-o-s-t -> "pót").
+// (e.g. "test" = t-e-s-t -> "tét", "list" = l-i-s-t -> "lít", "post" = p-o-s-t -> "pót", "reset" = r-e-s-e-t -> "rết").
 var commonEnglishTechWords = map[string]bool{
 	"test": true, "tests": true, "testing": true, "tested": true, "tester": true,
 	"best": true, "rest": true, "list": true, "lists": true, "last": true,
@@ -182,16 +270,24 @@ var commonEnglishTechWords = map[string]bool{
 	"cold": true, "gold": true, "bold": true, "told": true, "sold": true, "open": true,
 	"item": true, "items": true, "icon": true, "icons": true, "edit": true, "init": true,
 	"unit": true, "exit": true, "admin": true, "login": true, "token": true, "panel": true,
-	"level": true, "hotel": true, "pixel": true, "local": true, "total": true, "final": true,
+	"level": true, "levels": true, "hotel": true, "pixel": true, "local": true, "total": true, "final": true,
 	"arrow": true, "arrows": true, "array": true, "arrays": true, "error": true, "errors": true,
 	"allow": true, "asset": true, "assets": true, "async": true, "audio": true, "about": true,
+	"reset": true, "resets": true, "select": true, "selects": true,
+	"inter": true, "internet": true, "interface": true, "internal": true,
+	"robot": true, "robots": true, "motor": true, "motors": true,
+	"doctor": true, "doctors": true, "color": true, "colors": true,
+	"editor": true, "editors": true, "monitor": true, "monitors": true,
+	"data": true, "photo": true, "photos": true, "develop": true, "develops": true,
+	"event": true, "events": true, "element": true, "elements": true, "general": true,
 }
 
-// checkAutoRestoreEnglish checks if adding `nextCh` makes `rawHistory` an unmistakable English word
-// (such as "test", "Linux", "left", "next", "port", "task", "server") and returns true if it should
-// be restored to raw ASCII (`rawHistory`) and sealed as English.
+// checkAutoRestoreEnglish evaluates the whole current word ("chỉnh thể từ") against Vietnamese phonotactic laws.
+// If the word violates Vietnamese syllable structure (such as "inter", "mmopot", "mopot", "robot", "select",
+// "hear", "year", "house", "points", "mains", "left", "port", "text", "Linux"), it returns true so the word
+// is restored to raw ASCII (`rawHistory`) and sealed as non-Vietnamese.
 func checkAutoRestoreEnglish(currentSyl []rune, rawHistory []rune) bool {
-	if len(rawHistory) < 3 {
+	if len(rawHistory) < 2 {
 		return false
 	}
 	var b strings.Builder
@@ -200,24 +296,73 @@ func checkAutoRestoreEnglish(currentSyl []rune, rawHistory []rune) bool {
 	}
 	rawLower := b.String()
 
-	if commonEnglishTechWords[rawLower] {
+	if len(rawHistory) >= 3 && commonEnglishTechWords[rawLower] {
 		return true
 	}
 
-	// Never auto-restore to English if the syllable already contains an explicit Vietnamese vowel/consonant
-	// (ă, â, đ, ê, ô, ơ, ư)
-	baseLower := lowerBaseString(currentSyl)
-	if strings.ContainsAny(baseLower, "ăâđêôơư") {
+	dec := decompose(currentSyl)
+	initLower := lowerBaseString(dec.initial)
+	if len(dec.vowels) == 0 {
+		if initLower != "dd" && initLower != "đd" && initLower != "q" && !validInitials[initLower] {
+			return true
+		}
 		return false
 	}
 
-	dec := decompose(currentSyl)
+	// Allow "qu" prefix when 'u' is the only vowel typed so far (before the main vowel arrives)
+	if initLower == "q" && len(dec.vowels) == 1 && runeToMeta[dec.vowels[0]].ascii == 'u' && len(dec.final) == 0 {
+		return false
+	}
+
+	// Law 1: Initial consonant must be valid in Vietnamese and compatible with the first vowel
+	if !validInitials[initLower] || violatesOrthographicInitialVowel(initLower, dec.vowels[0]) {
+		return true
+	}
+
+	// Law 2: Vowel nucleus must be a valid Vietnamese vowel cluster (1 to 3 vowels)
+	if len(dec.vowels) > 3 {
+		return true
+	}
+	vASC := lowerASCIIString(dec.vowels)
+	if !validVowelClusters[vASC] {
+		return true
+	}
+
+	// Law 3: Final consonant & syllable closure laws
 	if len(dec.final) > 0 {
-		// Phonotactic Law: Vowel + Consonant + Vowel (VCV, like "Linu" in "Linux", "bonu" in "bonus", "mode", "code")
-		// never exists in a single Vietnamese syllable!
+		// 3a. Vowel + Consonant + Vowel (VCV, like "inte" in "inter", "Linu" in "Linux", "mode", "code")
+		// or 'đ' in final position never exists in a single Vietnamese syllable!
 		for _, r := range dec.final {
-			if isVietnameseVowel(r) {
+			if isVietnameseVowel(r) || r == 'đ' || r == 'Đ' {
 				return true
+			}
+		}
+
+		// 3b. Final consonant cluster must be one of the 8 valid Vietnamese finals (c, ch, m, n, ng, nh, p, t)
+		finalLower := lowerASCIIString(dec.final)
+		if !validFinals[finalLower] {
+			return true
+		}
+
+		// 3c. Closed diphthongs/triphthongs (ai, ao, au, ay, eo, eu, iu, oi, ui, uu, oai, uoi...)
+		// and non-open multi-vowel clusters (ia) cannot take any final consonant in Vietnamese!
+		if len(dec.vowels) >= 2 {
+			vBase := lowerBaseString(dec.vowels)
+			if closedVowelNuclei[vBase] || !openMultiVowelNuclei[vASC] {
+				return true
+			}
+		}
+
+		// 3d. Stop-final Tone Law: A Vietnamese syllable ending in c, ch, p, t can ONLY carry ToneSac or ToneNang.
+		// If a stop consonant (c, p, t) was typed AFTER a Huyền/Hỏi/Ngã tone key on a plain ASCII vowel (e.g. "left", "soft",
+		// "port", "sort", "part", "cart", "dart", "hurt", "dirt", "text", "next"), it is 100% a foreign word!
+		if isStopFinal(finalLower) && !strings.ContainsAny(lowerBaseString(currentSyl), "ăâđêôơư") {
+			tone := syllableTone(currentSyl)
+			if tone == ToneHuyen || tone == ToneHoi || tone == ToneNga {
+				lastRaw := unicode.ToLower(rawHistory[len(rawHistory)-1])
+				if lastRaw == 'c' || lastRaw == 'p' || lastRaw == 't' || lastRaw == 'h' {
+					return true
+				}
 			}
 		}
 	}
@@ -280,7 +425,7 @@ func isModifierForSyllable(dec decomposedSyllable, ch rune, mode InputMode) bool
 }
 
 // shouldSplitNewSyllable determines if typing `ch` after `syl` begins a brand new Vietnamese syllable
-// in a concatenated string like `nhacdidangnhactiengdidangtiengchoitai`.
+// in an unspaced compound string like `nhacjdiujdangfnhacjtieengschoitai`.
 func shouldSplitNewSyllable(syl []rune, ch rune, mode InputMode) bool {
 	if len(syl) == 0 {
 		return false
@@ -290,32 +435,38 @@ func shouldSplitNewSyllable(syl []rune, ch rune, mode InputMode) bool {
 		return false
 	}
 
+	// Crucial Whole-Word Principle ("Chỉnh thể từ"):
+	// Never split a pure-ASCII syllable that has NO Vietnamese mark or tone (such as "in" in "inter",
+	// "un" in "under", "con" in "context", "co" in "color", "ro" in "robot", "se" in "select")!
+	// Keeping plain-ASCII prefixes unified allows Whole-Word Phonotactic Validation to recognize foreign words.
+	if !hasVietnameseMarkOrTone(syl) {
+		return false
+	}
+
+	// Also never split a stop-final syllable (ending in c, ch, p, t) that has ToneNone (such as "môp" in "mopot"),
+	// because in Vietnamese phonology a stop-final syllable is never complete without a Sắc or Nặng tone!
+	if len(dec.final) > 0 && isStopFinal(lowerASCIIString(dec.final)) && syllableTone(syl) == ToneNone {
+		return false
+	}
+
 	// If `ch` is a valid Telex/VNI modifier for the current syllable, do NOT split!
 	if isModifierForSyllable(dec, ch, mode) {
-		// Exception: what if `syl` already has a final consonant and `ch` is a vowel like `a`, `e`, `o`?
-		// e.g. `nhac` + `a`: in Vietnamese, nobody types `nhaca` to mean `nhâc` when writing concatenated words,
-		// OR wait: even if someone types `nhacdidang`, after `nhac`, the next char is `d` (not a modifier!).
-		// What if someone types `tieng` + `a`? `tieng` has `e`, if they type `a`, `tienga` is a new syllable `a` unless they typed `tieng`!
-		// Even better: if `len(dec.final) > 0` and `ch` is a vowel (`a`, `e`, `o`), only allow `a/e/o` hat modification if the vowel is not already hatted and forms a valid rhyme!
 		return false
 	}
 
 	lc := unicode.ToLower(ch)
 
-	// Case 1: The syllable ALREADY has a final consonant (e.g., `nhac`, `dang`, `tieng`).
+	// Consonants 'f', 'j', 'w', 'z' never start a Vietnamese syllable
+	if lc == 'f' || lc == 'j' || lc == 'w' || lc == 'z' {
+		return false
+	}
+
+	// Case 1: The syllable ALREADY has a final consonant (e.g., `nhạc`, `dàng`, `tiếng`).
 	if len(dec.final) > 0 {
 		newFinal := lowerASCIIString(dec.final) + string(lc)
 		// Only "ch", "nh", "ng" can extend a 1-char final consonant ("c"->"ch", "n"->"nh", "n"->"ng")!
 		if validFinals[newFinal] {
 			return false
-		}
-		// If `syl` has NO Vietnamese tone/diacritic (pure ASCII like "Lin" in "Linux", "bon" in "bonus")
-		// and `ch` is a non-modifier vowel ('u', 'i', 'e'...), do NOT split into a fake 1-vowel syllable:
-		// let it stay in the same word so Smart English Guard seals "Linux", "bonus", "minus", "focus"!
-		if isVietnameseVowel(ch) && string(syl) == lowerASCIIString(syl) || (len(syl) > 0 && strings.EqualFold(string(syl), lowerASCIIString(syl))) {
-			if isVietnameseVowel(ch) {
-				return false
-			}
 		}
 		return true
 	}
@@ -621,27 +772,34 @@ func (e *Engine) tryTransform(oldSyl []rune, ch rune) ([]rune, bool, bool) {
 	// 3. Vowel shape modifiers:
 	// Telex 'a', 'e', 'o' or VNI '6' (circumflex ^ on a/e/o)
 	if (useTelex && (lc == 'a' || lc == 'e' || lc == 'o')) || (useVNI && lc == '6') {
-		for i := dec.vowelEnd - 1; i >= dec.vowelStart; i-- {
-			meta := runeToMeta[syl[i]]
-			if lc != '6' && meta.ascii != lc {
-				continue
-			}
-			lb := unicode.ToLower(meta.base)
-			switch lb {
-			case 'a':
-				syl[i] = changeVowelShape(syl[i], 'â')
-				return rebalanceTone(syl, e.Cfg.ModernToneStyle), true, false
-			case 'e':
-				syl[i] = changeVowelShape(syl[i], 'ê')
-				return rebalanceTone(syl, e.Cfg.ModernToneStyle), true, false
-			case 'o':
-				syl[i] = changeVowelShape(syl[i], 'ô')
-				return rebalanceTone(syl, e.Cfg.ModernToneStyle), true, false
-			case 'â', 'ê', 'ô':
-				// Double-key undo (e.g. aa + a -> aa, ee + e -> ee, oo + o -> oo)
-				syl[i] = changeVowelShape(syl[i], meta.ascii)
-				syl = append(syl, ch)
-				return syl, true, true
+		// In Telex, if the syllable has a single vowel already closed by a stop final (c, ch, p, t) with ToneNone
+		// (such as "dat" + 'a' in "data", "phot" + 'o' in "photo", "mot" + 'o' in "motor", "mop" + 'o' in "mopot"),
+		// typing the same vowel after the stop consonant is a V+C+V foreign word, not a circumflex modifier!
+		skipStopVCV := lc != '6' && len(dec.final) > 0 && len(dec.vowels) == 1 &&
+			isStopFinal(lowerASCIIString(dec.final)) && syllableTone(syl) == ToneNone
+		if !skipStopVCV {
+			for i := dec.vowelEnd - 1; i >= dec.vowelStart; i-- {
+				meta := runeToMeta[syl[i]]
+				if lc != '6' && meta.ascii != lc {
+					continue
+				}
+				lb := unicode.ToLower(meta.base)
+				switch lb {
+				case 'a':
+					syl[i] = changeVowelShape(syl[i], 'â')
+					return rebalanceTone(syl, e.Cfg.ModernToneStyle), true, false
+				case 'e':
+					syl[i] = changeVowelShape(syl[i], 'ê')
+					return rebalanceTone(syl, e.Cfg.ModernToneStyle), true, false
+				case 'o':
+					syl[i] = changeVowelShape(syl[i], 'ô')
+					return rebalanceTone(syl, e.Cfg.ModernToneStyle), true, false
+				case 'â', 'ê', 'ô':
+					// Double-key undo (e.g. aa + a -> aa, ee + e -> ee, oo + o -> oo)
+					syl[i] = changeVowelShape(syl[i], meta.ascii)
+					syl = append(syl, ch)
+					return syl, true, true
+				}
 			}
 		}
 	}

@@ -155,18 +155,27 @@ public final class VuiKeyEngine {
         "oai", "oao", "oay", "oeo", "uây", "uôi", "ươi", "ươu"
     ]
 
-    private static let invalidEnglishStarts2: Set<String> = [
-        "bl", "br", "cl", "cr", "dr",
-        "fl", "fr", "gl", "gr", "kn",
-        "pl", "pr", "sc", "sk", "sl",
-        "sm", "sn", "sp", "sr", "st",
-        "sw", "tw", "wr", "sh", "wh",
-        "ck", "ab", "ad", "ag",
-        "ak", "al", "ar", "av"
+    private static let validVowelClusters: Set<String> = [
+        "a", "e", "i", "o", "u", "y",
+        "ai", "ao", "au", "ay",
+        "eo", "eu",
+        "ia", "ie", "iu",
+        "oa", "oe", "oi", "oo",
+        "ua", "ue", "ui", "uo", "uu", "uy",
+        "ye",
+        "ieu", "yeu",
+        "oai", "oay", "oao", "oeo",
+        "uai", "uay", "uoi", "uou",
+        "uya", "uye", "uyu"
     ]
 
-    private static let invalidEnglishStarts3: Set<String> = [
-        "thr", "chr", "str", "spr", "scr", "shr", "spl"
+    private static let openMultiVowelNuclei: Set<String> = [
+        "ie", "ye", "oa", "oe", "oo",
+        "ua", "ue", "uo", "uy", "uye"
+    ]
+
+    private static let invalidTwoCharStarts: Set<String> = [
+        "ab", "ad", "ag", "ak", "al", "ar", "av"
     ]
 
     private static let commonEnglishTechWords: Set<String> = [
@@ -205,9 +214,16 @@ public final class VuiKeyEngine {
         "cold", "gold", "bold", "told", "sold", "open",
         "item", "items", "icon", "icons", "edit", "init",
         "unit", "exit", "admin", "login", "token", "panel",
-        "level", "hotel", "pixel", "local", "total", "final",
+        "level", "levels", "hotel", "pixel", "local", "total", "final",
         "arrow", "arrows", "array", "arrays", "error", "errors",
-        "allow", "asset", "assets", "async", "audio", "about"
+        "allow", "asset", "assets", "async", "audio", "about",
+        "reset", "resets", "select", "selects",
+        "inter", "internet", "interface", "internal",
+        "robot", "robots", "motor", "motors",
+        "doctor", "doctors", "color", "colors",
+        "editor", "editors", "monitor", "monitors",
+        "data", "photo", "photos", "develop", "develops",
+        "event", "events", "element", "elements", "general"
     ]
 
     public init(config: VuiKeyConfig = VuiKeyConfig()) {
@@ -278,8 +294,13 @@ public final class VuiKeyEngine {
         }
 
         if config.smartEnglish && Self.isEnglishOnlyPrefix(syllable, nextCh: ch) {
+            let oldSyl = syllable
+            syllable = rawHistory
             wordSealed = true
-            syllable.append(ch)
+            if String(oldSyl) + String(ch) != String(syllable) {
+                let (bs, ins) = Self.computeMinimalDiff(oldSyl: oldSyl, newSyl: syllable)
+                return VuiKeyAction(swallow: true, backspaces: bs, commitText: ins)
+            }
             return VuiKeyAction(swallow: false)
         }
 
@@ -512,36 +533,135 @@ public final class VuiKeyEngine {
         return out
     }
 
+    private static func isStopFinal(_ finalLower: String) -> Bool {
+        finalLower == "c" || finalLower == "ch" || finalLower == "p" || finalLower == "t"
+    }
+
+    private static func syllableTone(_ syl: [Character]) -> Tone {
+        for r in syl {
+            if let meta = runeToMeta[r], meta.tone != .none {
+                return meta.tone
+            }
+        }
+        return .none
+    }
+
+    private static func hasVietnameseMarkOrTone(_ syl: [Character]) -> Bool {
+        for r in syl {
+            if r == "đ" || r == "Đ" { return true }
+            if let meta = runeToMeta[r] {
+                if meta.tone != .none || Character(meta.base.lowercased()) != meta.ascii {
+                    return true
+                }
+            }
+        }
+        return false
+    }
+
+    private static func violatesOrthographicInitialVowel(_ initLower: String, firstVowel: Character) -> Bool {
+        guard let meta = runeToMeta[firstVowel] else { return false }
+        let vAsc = meta.ascii
+        switch initLower {
+        case "c":
+            return vAsc == "e" || vAsc == "i" || vAsc == "y"
+        case "g":
+            return vAsc == "e"
+        case "gh", "ngh":
+            return vAsc != "e" && vAsc != "i"
+        case "ng":
+            return vAsc == "e" || vAsc == "i" || vAsc == "y"
+        default:
+            return false
+        }
+    }
+
     private static func isEnglishOnlyPrefix(_ syl: [Character], nextCh: Character) -> Bool {
+        if nextCh.isNumber { return false }
         let combined = syl + [nextCh]
-        let s = lowerBaseString(combined)
-        if combined.count == 1 {
-            return s == "f" || s == "j" || s == "w" || s == "z"
+        let dec = decompose(combined)
+        let initLower = lowerBaseString(dec.initial)
+
+        if dec.vowels.isEmpty {
+            if initLower == "dd" || initLower == "đd" || initLower == "q" {
+                return false
+            }
+            if nextCh.lowercased() == "w" && !syl.isEmpty && validInitials.contains(lowerBaseString(syl)) {
+                return false
+            }
+            return !validInitials.contains(initLower)
         }
-        if combined.count == 2 {
-            return invalidEnglishStarts2.contains(s)
+
+        if initLower == "q" && dec.vowels.count == 1 && runeToMeta[dec.vowels[0]]?.ascii == "u" && dec.final.isEmpty {
+            return false
         }
-        if combined.count == 3 {
-            return invalidEnglishStarts3.contains(s)
+
+        if !validInitials.contains(initLower) {
+            return true
+        }
+        if violatesOrthographicInitialVowel(initLower, firstVowel: dec.vowels[0]) {
+            return true
+        }
+        if combined.count == 2 && invalidTwoCharStarts.contains(lowerBaseString(combined)) {
+            return true
         }
         return false
     }
 
     private static func checkAutoRestoreEnglish(currentSyl: [Character], rawHistory: [Character]) -> Bool {
-        if rawHistory.count < 3 { return false }
+        if rawHistory.count < 2 { return false }
         let rawLower = String(rawHistory).lowercased()
-        if commonEnglishTechWords.contains(rawLower) {
+        if rawHistory.count >= 3 && commonEnglishTechWords.contains(rawLower) {
             return true
         }
-        let baseLower = lowerBaseString(currentSyl)
-        if baseLower.contains(where: { "ăâđêôơư".contains($0) }) {
+
+        let dec = decompose(currentSyl)
+        let initLower = lowerBaseString(dec.initial)
+        if dec.vowels.isEmpty {
+            if initLower != "dd" && initLower != "đd" && initLower != "q" && !validInitials.contains(initLower) {
+                return true
+            }
             return false
         }
-        let dec = decompose(currentSyl)
+
+        if initLower == "q" && dec.vowels.count == 1 && runeToMeta[dec.vowels[0]]?.ascii == "u" && dec.final.isEmpty {
+            return false
+        }
+
+        if !validInitials.contains(initLower) || violatesOrthographicInitialVowel(initLower, firstVowel: dec.vowels[0]) {
+            return true
+        }
+
+        if dec.vowels.count > 3 {
+            return true
+        }
+        let vASC = lowerASCIIString(dec.vowels)
+        if !validVowelClusters.contains(vASC) {
+            return true
+        }
+
         if !dec.final.isEmpty {
             for r in dec.final {
-                if isVietnameseVowel(r) {
+                if isVietnameseVowel(r) || r == "đ" || r == "Đ" {
                     return true
+                }
+            }
+            let finalLower = lowerASCIIString(dec.final)
+            if !validFinals.contains(finalLower) {
+                return true
+            }
+            if dec.vowels.count >= 2 {
+                let vBase = lowerBaseString(dec.vowels)
+                if closedVowelNuclei.contains(vBase) || !openMultiVowelNuclei.contains(vASC) {
+                    return true
+                }
+            }
+            if isStopFinal(finalLower) && !lowerBaseString(currentSyl).contains(where: { "ăâđêôơư".contains($0) }) {
+                let tone = syllableTone(currentSyl)
+                if tone == .huyen || tone == .hoi || tone == .nga {
+                    if let lastRaw = rawHistory.last?.lowercased().first,
+                       lastRaw == "c" || lastRaw == "p" || lastRaw == "t" || lastRaw == "h" {
+                        return true
+                    }
                 }
             }
         }
@@ -597,18 +717,25 @@ public final class VuiKeyEngine {
         let dec = decompose(syl)
         if dec.vowels.isEmpty { return false }
 
+        if !hasVietnameseMarkOrTone(syl) {
+            return false
+        }
+        if !dec.final.isEmpty && isStopFinal(lowerASCIIString(dec.final)) && syllableTone(syl) == .none {
+            return false
+        }
+
         if isModifierForSyllable(dec, ch: ch, mode: mode) {
             return false
         }
 
         let lc = Character(ch.lowercased())
+        if lc == "f" || lc == "j" || lc == "w" || lc == "z" {
+            return false
+        }
 
         if !dec.final.isEmpty {
             let newFinal = lowerASCIIString(dec.final) + String(lc)
             if validFinals.contains(newFinal) {
-                return false
-            }
-            if isVietnameseVowel(ch) && String(syl).lowercased() == lowerASCIIString(syl) {
                 return false
             }
             return true
@@ -855,33 +982,37 @@ public final class VuiKeyEngine {
 
         // 3. Vowel shape modifiers: a, e, o or VNI 6
         if (useTelex && (lc == "a" || lc == "e" || lc == "o")) || (useVNI && lc == "6") {
-            var i = dec.vowelEnd - 1
-            while i >= dec.vowelStart {
-                if let meta = Self.runeToMeta[syl[i]] {
-                    if lc != "6" && meta.ascii != lc {
-                        i -= 1
-                        continue
+            let skipStopVCV = lc != "6" && !dec.final.isEmpty && dec.vowels.count == 1 &&
+                Self.isStopFinal(Self.lowerASCIIString(dec.final)) && Self.syllableTone(syl) == .none
+            if !skipStopVCV {
+                var i = dec.vowelEnd - 1
+                while i >= dec.vowelStart {
+                    if let meta = Self.runeToMeta[syl[i]] {
+                        if lc != "6" && meta.ascii != lc {
+                            i -= 1
+                            continue
+                        }
+                        let lb = Character(meta.base.lowercased())
+                        switch lb {
+                        case "a":
+                            syl[i] = Self.changeVowelShape(syl[i], newLowerBase: "â")
+                            return (Self.rebalanceTone(syl, modernStyle: config.modernToneStyle), true, false)
+                        case "e":
+                            syl[i] = Self.changeVowelShape(syl[i], newLowerBase: "ê")
+                            return (Self.rebalanceTone(syl, modernStyle: config.modernToneStyle), true, false)
+                        case "o":
+                            syl[i] = Self.changeVowelShape(syl[i], newLowerBase: "ô")
+                            return (Self.rebalanceTone(syl, modernStyle: config.modernToneStyle), true, false)
+                        case "â", "ê", "ô":
+                            syl[i] = Self.changeVowelShape(syl[i], newLowerBase: meta.ascii)
+                            syl.append(ch)
+                            return (syl, true, true)
+                        default:
+                            break
+                        }
                     }
-                    let lb = Character(meta.base.lowercased())
-                    switch lb {
-                    case "a":
-                        syl[i] = Self.changeVowelShape(syl[i], newLowerBase: "â")
-                        return (Self.rebalanceTone(syl, modernStyle: config.modernToneStyle), true, false)
-                    case "e":
-                        syl[i] = Self.changeVowelShape(syl[i], newLowerBase: "ê")
-                        return (Self.rebalanceTone(syl, modernStyle: config.modernToneStyle), true, false)
-                    case "o":
-                        syl[i] = Self.changeVowelShape(syl[i], newLowerBase: "ô")
-                        return (Self.rebalanceTone(syl, modernStyle: config.modernToneStyle), true, false)
-                    case "â", "ê", "ô":
-                        syl[i] = Self.changeVowelShape(syl[i], newLowerBase: meta.ascii)
-                        syl.append(ch)
-                        return (syl, true, true)
-                    default:
-                        break
-                    }
+                    i -= 1
                 }
-                i -= 1
             }
         }
 

@@ -642,8 +642,17 @@ func (e *Engine) ProcessKey(ch rune) Action {
 
 	// Check Smart English Guard on raw prefix
 	if e.Cfg.SmartEnglish && isEnglishOnlyPrefix(e.syllable, ch) {
+		oldSyl := append([]rune(nil), e.syllable...)
+		e.syllable = append([]rune(nil), e.rawHistory...)
 		e.wordSealed = true
-		e.syllable = append(e.syllable, ch)
+		if string(oldSyl)+string(ch) != string(e.syllable) {
+			bs, ins := ComputeMinimalDiff(oldSyl, e.syllable)
+			return Action{
+				Swallow:    true,
+				Backspaces: bs,
+				CommitText: ins,
+			}
+		}
 		return Action{Swallow: false}
 	}
 
