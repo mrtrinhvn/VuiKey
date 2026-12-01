@@ -534,10 +534,41 @@ func (e *Engine) HandleNavigation(navType int) {
 	}
 }
 
-// CheckMacroOnSpace checks if the word just completed before Space matches a configured macro.
+// shouldRestoreUntonedStopFinalOnWordEnd returns true when a completed word at Space/punctuation
+// ends in a stop consonant (c, ch, p, t) with ToneNone (thanh ngang) and was altered from raw ASCII
+// (e.g. "root" -> "rôt", "boot" -> "bôt", "loop" -> "lôp", "deep" -> "dêp", "keep" -> "kêp", "meet" -> "mêt").
+// In Vietnamese phonology, a complete syllable ending in c/ch/p/t can NEVER have thanh ngang (ToneNone);
+// it MUST carry ToneSac or ToneNang (tốt, lốp, kết, mệt, được, đẹp).
+func (e *Engine) shouldRestoreUntonedStopFinalOnWordEnd() bool {
+	if !e.Cfg.SmartEnglish || e.wordSealed || len(e.syllable) == 0 || string(e.syllable) == string(e.rawHistory) {
+		return false
+	}
+	dec := decompose(e.syllable)
+	if len(dec.vowels) == 0 || len(dec.final) == 0 {
+		return false
+	}
+	return isStopFinal(lowerASCIIString(dec.final)) && syllableTone(e.syllable) == ToneNone
+}
+
+func shouldRestoreDoubleToneContinuation(undoKey rune, nextCh rune) bool {
+	if undoKey != 's' && undoKey != 'f' && undoKey != 'r' {
+		return false
+	}
+	lc := unicode.ToLower(nextCh)
+	switch lc {
+	case 'a', 'e', 'i', 'o', 'u', 'y':
+		return true
+	case 'w', 'l':
+		return undoKey == 's' || undoKey == 'f'
+	}
+	return false
+}
+
+// CheckMacroOnSpace checks if the word just completed before Space matches a configured macro
+// or needs word-end phonotactic restoration (e.g. untoned stop-final "rôt" -> "root").
 func (e *Engine) CheckMacroOnSpace() (Action, bool) {
 	e.justResetByMouse = false
-	if !e.Cfg.Enabled || !e.Cfg.EnableMacros || len(e.syllable) == 0 {
+	if !e.Cfg.Enabled || len(e.syllable) == 0 {
 		if len(e.syllable) > 0 {
 			e.RecordCommittedText(string(e.syllable))
 		}
@@ -545,18 +576,32 @@ func (e *Engine) CheckMacroOnSpace() (Action, bool) {
 		e.RecordCommittedText(" ")
 		return Action{}, false
 	}
-	word := string(e.syllable)
-	if replacement, ok := e.Cfg.Macros[word]; ok && replacement != "" {
-		bs := len(e.syllable)
+	if e.Cfg.EnableMacros {
+		word := string(e.syllable)
+		if replacement, ok := e.Cfg.Macros[word]; ok && replacement != "" {
+			bs := len(e.syllable)
+			e.Reset()
+			e.RecordCommittedText(replacement + " ")
+			return Action{
+				Swallow:    false, // Let space happen or include space
+				Backspaces: bs,
+				CommitText: replacement,
+			}, true
+		}
+	}
+	if e.shouldRestoreUntonedStopFinalOnWordEnd() {
+		oldSyl := append([]rune(nil), e.syllable...)
+		raw := append([]rune(nil), e.rawHistory...)
+		bs, ins := ComputeMinimalDiff(oldSyl, raw)
 		e.Reset()
-		e.RecordCommittedText(replacement + " ")
+		e.RecordCommittedText(string(raw) + " ")
 		return Action{
-			Swallow:    false, // Let space happen or include space
+			Swallow:    false,
 			Backspaces: bs,
-			CommitText: replacement,
+			CommitText: ins,
 		}, true
 	}
-	e.RecordCommittedText(word + " ")
+	e.RecordCommittedText(string(e.syllable) + " ")
 	e.Reset()
 	return Action{}, false
 }
@@ -601,6 +646,18 @@ func (e *Engine) ProcessKey(ch rune) Action {
 
 	// Non-letter/digit punctuation commits any active syllable and resets the syllable state.
 	if !unicode.IsLetter(ch) && !unicode.IsDigit(ch) {
+		if e.shouldRestoreUntonedStopFinalOnWordEnd() {
+			oldSyl := append([]rune(nil), e.syllable...)
+			target := append(append([]rune(nil), e.rawHistory...), ch)
+			bs, ins := ComputeMinimalDiff(oldSyl, target)
+			e.Reset()
+			e.RecordCommittedText(string(target))
+			return Action{
+				Swallow:    true,
+				Backspaces: bs,
+				CommitText: ins,
+			}
+		}
 		if len(e.syllable) > 0 {
 			e.RecordCommittedText(string(e.syllable))
 		}
@@ -636,6 +693,23 @@ func (e *Engine) ProcessKey(ch rune) Action {
 	e.rawHistory = append(e.rawHistory, ch)
 
 	if e.wordSealed {
+		if e.Cfg.SmartEnglish && e.lastUndoKey != 0 {
+			prevUndo := e.lastUndoKey
+			e.lastUndoKey = 0
+			if shouldRestoreDoubleToneContinuation(prevUndo, ch) {
+				oldSyl := append([]rune(nil), e.syllable...)
+				e.syllable = append([]rune(nil), e.rawHistory...)
+				if string(oldSyl)+string(ch) != string(e.syllable) {
+					bs, ins := ComputeMinimalDiff(oldSyl, e.syllable)
+					return Action{
+						Swallow:    true,
+						Backspaces: bs,
+						CommitText: ins,
+					}
+				}
+				return Action{Swallow: false}
+			}
+		}
 		e.syllable = append(e.syllable, ch)
 		return Action{Swallow: false}
 	}
@@ -704,6 +778,13 @@ func (e *Engine) ProcessKey(ch rune) Action {
 		e.syllable = newSyl
 		if undone {
 			e.wordSealed = true
+			if e.Cfg.SmartEnglish && e.lastUndoKey != 0 {
+				dec := decompose(e.syllable)
+				if len(dec.final) >= 2 && !validFinals[lowerASCIIString(dec.final)] {
+					e.syllable = append([]rune(nil), e.rawHistory...)
+					e.lastUndoKey = 0
+				}
+			}
 		} else if e.Cfg.SmartEnglish && checkAutoRestoreEnglish(e.syllable, e.rawHistory) {
 			e.syllable = append([]rune(nil), e.rawHistory...)
 			e.wordSealed = true
@@ -875,7 +956,11 @@ func (e *Engine) ProcessKeyForIME(ch rune) (commitPrefix string, currentPreedit 
 	// Non-letter/digit (such as Space, punctuation): commit current syllable + ch together atomically!
 	if !unicode.IsLetter(ch) && !unicode.IsDigit(ch) {
 		if len(e.syllable) > 0 {
-			out := string(e.syllable) + string(ch)
+			word := string(e.syllable)
+			if e.shouldRestoreUntonedStopFinalOnWordEnd() {
+				word = string(e.rawHistory)
+			}
+			out := word + string(ch)
 			e.Reset()
 			e.RecordCommittedText(out)
 			return out, "", true
@@ -921,6 +1006,14 @@ func (e *Engine) ProcessKeyForIME(ch rune) (commitPrefix string, currentPreedit 
 	e.rawHistory = append(e.rawHistory, ch)
 
 	if e.wordSealed {
+		if e.Cfg.SmartEnglish && e.lastUndoKey != 0 {
+			prevUndo := e.lastUndoKey
+			e.lastUndoKey = 0
+			if shouldRestoreDoubleToneContinuation(prevUndo, ch) {
+				e.syllable = append([]rune(nil), e.rawHistory...)
+				return "", string(e.syllable), true
+			}
+		}
 		e.syllable = append(e.syllable, ch)
 		return "", string(e.syllable), true
 	}
@@ -973,6 +1066,13 @@ func (e *Engine) ProcessKeyForIME(ch rune) (commitPrefix string, currentPreedit 
 		e.syllable = newSyl
 		if undone {
 			e.wordSealed = true
+			if e.Cfg.SmartEnglish && e.lastUndoKey != 0 {
+				dec := decompose(e.syllable)
+				if len(dec.final) >= 2 && !validFinals[lowerASCIIString(dec.final)] {
+					e.syllable = append([]rune(nil), e.rawHistory...)
+					e.lastUndoKey = 0
+				}
+			}
 		} else if e.Cfg.SmartEnglish && checkAutoRestoreEnglish(e.syllable, e.rawHistory) {
 			e.syllable = append([]rune(nil), e.rawHistory...)
 			e.wordSealed = true

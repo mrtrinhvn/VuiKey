@@ -94,17 +94,33 @@ class VuiKeyEngine(var config: VuiKeyConfig = VuiKeyConfig()) {
         reset()
     }
 
+    private fun shouldRestoreUntonedStopFinalOnWordEnd(): Boolean {
+        if (!config.smartEnglish || wordSealed || syllable.isEmpty() || syllable == rawHistory) {
+            return false
+        }
+        val dec = decompose(syllable)
+        if (dec.vowels.isEmpty() || dec.finalConsonants.isEmpty()) return false
+        return isStopFinal(lowerASCIIString(dec.finalConsonants)) && syllableTone(syllable) == Tone.NONE
+    }
+
     fun checkMacroOnSpace(): VuiKeyAction? {
-        if (!config.enabled || !config.enableMacros || syllable.isEmpty()) {
+        if (!config.enabled || syllable.isEmpty()) {
             reset()
             return null
         }
-        val word = currentSyllable
-        val replacement = config.macros[word]
-        if (!replacement.isNullOrEmpty()) {
-            val bs = syllable.size
+        if (config.enableMacros) {
+            val word = currentSyllable
+            val replacement = config.macros[word]
+            if (!replacement.isNullOrEmpty()) {
+                val bs = syllable.size
+                reset()
+                return VuiKeyAction(swallow = false, backspaces = bs, commitText = replacement)
+            }
+        }
+        if (shouldRestoreUntonedStopFinalOnWordEnd()) {
+            val (bs, ins) = computeMinimalDiff(syllable, rawHistory)
             reset()
-            return VuiKeyAction(swallow = false, backspaces = bs, commitText = replacement)
+            return VuiKeyAction(swallow = false, backspaces = bs, commitText = ins)
         }
         reset()
         return null
@@ -116,6 +132,12 @@ class VuiKeyEngine(var config: VuiKeyConfig = VuiKeyConfig()) {
         }
 
         if (!ch.isLetter() && !ch.isDigit()) {
+            if (shouldRestoreUntonedStopFinalOnWordEnd()) {
+                val target = ArrayList(rawHistory).apply { add(ch) }
+                val (bs, ins) = computeMinimalDiff(syllable, target)
+                reset()
+                return VuiKeyAction(swallow = true, backspaces = bs, commitText = ins)
+            }
             reset()
             return VuiKeyAction(swallow = false)
         }
@@ -128,6 +150,21 @@ class VuiKeyEngine(var config: VuiKeyConfig = VuiKeyConfig()) {
         rawHistory.add(ch)
 
         if (wordSealed) {
+            if (config.smartEnglish && lastUndoKey != '\u0000') {
+                val prevUndo = lastUndoKey
+                lastUndoKey = '\u0000'
+                if (shouldRestoreDoubleToneContinuation(prevUndo, ch)) {
+                    val oldSyl = ArrayList(syllable)
+                    syllable.clear()
+                    syllable.addAll(rawHistory)
+                    val oldPlusCh = oldSyl.joinToString("") + ch
+                    if (oldPlusCh != currentSyllable) {
+                        val (bs, ins) = computeMinimalDiff(oldSyl, syllable)
+                        return VuiKeyAction(swallow = true, backspaces = bs, commitText = ins)
+                    }
+                    return VuiKeyAction(swallow = false)
+                }
+            }
             syllable.add(ch)
             return VuiKeyAction(swallow = false)
         }
@@ -195,6 +232,14 @@ class VuiKeyEngine(var config: VuiKeyConfig = VuiKeyConfig()) {
             syllable.addAll(newSyl)
             if (undone) {
                 wordSealed = true
+                if (config.smartEnglish && lastUndoKey != '\u0000') {
+                    val dec = decompose(syllable)
+                    if (dec.finalConsonants.size >= 2 && !validFinals.contains(lowerASCIIString(dec.finalConsonants))) {
+                        syllable.clear()
+                        syllable.addAll(rawHistory)
+                        lastUndoKey = '\u0000'
+                    }
+                }
             } else if (config.smartEnglish && checkAutoRestoreEnglish(syllable, rawHistory)) {
                 syllable.clear()
                 syllable.addAll(rawHistory)
@@ -402,6 +447,7 @@ class VuiKeyEngine(var config: VuiKeyConfig = VuiKeyConfig()) {
                 val meta = runeToMeta[syl[curToneIdx]]!!
                 syl[curToneIdx] = applyToneToBase(meta.base, Tone.NONE)
                 syl.add(ch)
+                lastUndoKey = lc
                 return Triple(syl, true, true)
             }
 
@@ -474,6 +520,13 @@ class VuiKeyEngine(var config: VuiKeyConfig = VuiKeyConfig()) {
             if (vBase == "ă" || vBase == "ơ" || vBase == "ư" || vBase == "ươ" || vBase == "uơ" ||
                 (prevWasW && (vBase.contains('ă') || vBase.contains('ơ') || vBase.contains('ư')))
             ) {
+                val shorthandU = dec.vowels.size == 1 && vBase == "ư" &&
+                    rawHistory.none { it.lowercaseChar() == 'u' }
+                if (shorthandU) {
+                    syl.subList(dec.vowelStart, dec.vowelEnd).clear()
+                    syl.add(ch)
+                    return Triple(syl, true, true)
+                }
                 for (i in dec.vowelStart until dec.vowelEnd) {
                     val meta = runeToMeta[syl[i]] ?: continue
                     syl[i] = changeVowelShape(syl[i], meta.ascii)
@@ -598,7 +651,7 @@ class VuiKeyEngine(var config: VuiKeyConfig = VuiKeyConfig()) {
         private val closedVowelNuclei = setOf(
             "ai", "ao", "au", "ay", "âu", "ây",
             "eo", "êu", "iu", "oi", "ôi", "ơi",
-            "ui", "ưi", "ưu", "uya", "uyu",
+            "ui", "ưa", "ưi", "ưu", "uya", "uyu",
             "oai", "oao", "oay", "oeo", "uây", "uôi", "ươi", "ươu"
         )
 
@@ -825,6 +878,15 @@ class VuiKeyEngine(var config: VuiKeyConfig = VuiKeyConfig()) {
             }
         }
 
+        private fun shouldRestoreDoubleToneContinuation(undoKey: Char, nextCh: Char): Boolean {
+            if (undoKey != 's' && undoKey != 'f' && undoKey != 'r') return false
+            return when (nextCh.lowercaseChar()) {
+                'a', 'e', 'i', 'o', 'u', 'y' -> true
+                'w', 'l' -> undoKey == 's' || undoKey == 'f'
+                else -> false
+            }
+        }
+
         private fun isEnglishOnlyPrefix(syl: List<Char>, nextCh: Char): Boolean {
             if (nextCh.isDigit()) return false
             val combined = ArrayList(syl).apply { add(nextCh) }
@@ -833,8 +895,11 @@ class VuiKeyEngine(var config: VuiKeyConfig = VuiKeyConfig()) {
 
             if (dec.vowels.isEmpty()) {
                 if (initLower == "dd" || initLower == "đd" || initLower == "q") return false
-                if (nextCh.lowercaseChar() == 'w' && syl.isNotEmpty() && validInitials.contains(lowerBaseString(syl))) {
-                    return false
+                if (nextCh.lowercaseChar() == 'w' && syl.isNotEmpty()) {
+                    val prevInit = lowerBaseString(syl)
+                    if (prevInit != "s" && prevInit != "t" && prevInit != "d" && validInitials.contains(prevInit)) {
+                        return false
+                    }
                 }
                 return !validInitials.contains(initLower)
             }

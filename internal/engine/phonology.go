@@ -80,7 +80,7 @@ var validFinals = map[string]bool{
 var closedVowelNuclei = map[string]bool{
 	"ai": true, "ao": true, "au": true, "ay": true, "âu": true, "ây": true,
 	"eo": true, "êu": true, "iu": true, "oi": true, "ôi": true, "ơi": true,
-	"ui": true, "ưi": true, "ưu": true, "uya": true, "uyu": true,
+	"ui": true, "ưa": true, "ưi": true, "ưu": true, "uya": true, "uyu": true,
 	"oai": true, "oao": true, "oay": true, "oeo": true, "uây": true, "uôi": true, "ươi": true, "ươu": true,
 }
 
@@ -233,9 +233,15 @@ func isEnglishOnlyPrefix(syl []rune, nextCh rune) bool {
 		if initLower == "dd" || initLower == "đd" || initLower == "q" {
 			return false
 		}
-		// Allow shorthand 'w' -> 'ư' after a valid Vietnamese initial consonant (e.g. "phw", "nhw", "thw")
-		if unicode.ToLower(nextCh) == 'w' && len(syl) > 0 && validInitials[lowerBaseString(syl)] {
-			return false
+		// Allow shorthand 'w' -> 'ư' after valid Vietnamese initial consonants (e.g. "phw", "nhw", "thw"),
+		// EXCEPT "sw", "tw", "dw" which are productive English consonant clusters
+		// (switch, swift, swap, sweet, swing, swim, two, twice, twin, twist, tweet, twelve, twenty, dwell, dwarf).
+		// Vietnamese users still type "sư/tư/dư" normally via "suw/tuw/duw".
+		if unicode.ToLower(nextCh) == 'w' && len(syl) > 0 {
+			prevInit := lowerBaseString(syl)
+			if prevInit != "s" && prevInit != "t" && prevInit != "d" && validInitials[prevInit] {
+				return false
+			}
 		}
 		return !validInitials[initLower]
 	}
@@ -788,6 +794,7 @@ func (e *Engine) tryTransform(oldSyl []rune, ch rune) ([]rune, bool, bool) {
 			meta := runeToMeta[syl[curToneIdx]]
 			syl[curToneIdx] = applyToneToBase(meta.base, ToneNone)
 			syl = append(syl, ch)
+			e.lastUndoKey = lc
 			return syl, true, true
 		}
 
@@ -869,6 +876,15 @@ func (e *Engine) tryTransform(oldSyl []rune, ch rune) ([]rune, bool, bool) {
 		// Undo if already has horn/breve and user pressed 'w' again immediately (or after already finished)
 		if vBase == "ă" || vBase == "ơ" || vBase == "ư" || vBase == "ươ" || vBase == "uơ" ||
 			(prevWasW && (strings.ContainsRune(vBase, 'ă') || strings.ContainsRune(vBase, 'ơ') || strings.ContainsRune(vBase, 'ư'))) {
+			// If the single 'ư'/'Ư' was synthesized purely from shorthand 'w' (no 'u'/'U' was ever typed in rawHistory),
+			// remove the synthesized 'ư' instead of fabricating a ghost 'u' (so "phww" -> "phw", "sww" -> "sw", NOT "suw")!
+			shorthandU := len(dec.vowels) == 1 && vBase == "ư" &&
+				!strings.ContainsAny(strings.ToLower(string(e.rawHistory)), "u")
+			if shorthandU {
+				syl = append(syl[:dec.vowelStart], syl[dec.vowelEnd:]...)
+				syl = append(syl, ch)
+				return syl, true, true
+			}
 			for i := dec.vowelStart; i < dec.vowelEnd; i++ {
 				meta := runeToMeta[syl[i]]
 				syl[i] = changeVowelShape(syl[i], meta.ascii)

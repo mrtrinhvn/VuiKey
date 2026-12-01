@@ -151,7 +151,7 @@ public final class VuiKeyEngine {
     private static let closedVowelNuclei: Set<String> = [
         "ai", "ao", "au", "ay", "âu", "ây",
         "eo", "êu", "iu", "oi", "ôi", "ơi",
-        "ui", "ưi", "ưu", "uya", "uyu",
+        "ui", "ưa", "ưi", "ưu", "uya", "uyu",
         "oai", "oao", "oay", "oeo", "uây", "uôi", "ươi", "ươu"
     ]
 
@@ -270,16 +270,45 @@ public final class VuiKeyEngine {
         reset()
     }
 
+    private func shouldRestoreUntonedStopFinalOnWordEnd() -> Bool {
+        if !config.smartEnglish || wordSealed || syllable.isEmpty || syllable == rawHistory {
+            return false
+        }
+        let dec = Self.decompose(syllable)
+        if dec.vowels.isEmpty || dec.final.isEmpty { return false }
+        return Self.isStopFinal(Self.lowerASCIIString(dec.final)) && Self.syllableTone(syllable) == .none
+    }
+
+    private static func shouldRestoreDoubleToneContinuation(_ undoKey: Character, nextCh: Character) -> Bool {
+        if undoKey != "s" && undoKey != "f" && undoKey != "r" { return false }
+        let lc = Character(nextCh.lowercased())
+        switch lc {
+        case "a", "e", "i", "o", "u", "y":
+            return true
+        case "w", "l":
+            return undoKey == "s" || undoKey == "f"
+        default:
+            return false
+        }
+    }
+
     public func checkMacroOnSpace() -> VuiKeyAction? {
-        guard config.enabled && config.enableMacros && !syllable.isEmpty else {
+        guard config.enabled && !syllable.isEmpty else {
             reset()
             return nil
         }
-        let word = String(syllable)
-        if let replacement = config.macros[word], !replacement.isEmpty {
-            let bs = syllable.count
+        if config.enableMacros {
+            let word = String(syllable)
+            if let replacement = config.macros[word], !replacement.isEmpty {
+                let bs = syllable.count
+                reset()
+                return VuiKeyAction(swallow: false, backspaces: bs, commitText: replacement)
+            }
+        }
+        if shouldRestoreUntonedStopFinalOnWordEnd() {
+            let (bs, ins) = Self.computeMinimalDiff(oldSyl: syllable, newSyl: rawHistory)
             reset()
-            return VuiKeyAction(swallow: false, backspaces: bs, commitText: replacement)
+            return VuiKeyAction(swallow: false, backspaces: bs, commitText: ins)
         }
         reset()
         return nil
@@ -291,6 +320,12 @@ public final class VuiKeyEngine {
         }
 
         if !ch.isLetter && !ch.isNumber {
+            if shouldRestoreUntonedStopFinalOnWordEnd() {
+                let target = rawHistory + [ch]
+                let (bs, ins) = Self.computeMinimalDiff(oldSyl: syllable, newSyl: target)
+                reset()
+                return VuiKeyAction(swallow: true, backspaces: bs, commitText: ins)
+            }
             reset()
             return VuiKeyAction(swallow: false)
         }
@@ -303,6 +338,18 @@ public final class VuiKeyEngine {
         rawHistory.append(ch)
 
         if wordSealed {
+            if config.smartEnglish, let prevUndo = lastUndoKey {
+                lastUndoKey = nil
+                if Self.shouldRestoreDoubleToneContinuation(prevUndo, nextCh: ch) {
+                    let oldSyl = syllable
+                    syllable = rawHistory
+                    if String(oldSyl) + String(ch) != String(syllable) {
+                        let (bs, ins) = Self.computeMinimalDiff(oldSyl: oldSyl, newSyl: syllable)
+                        return VuiKeyAction(swallow: true, backspaces: bs, commitText: ins)
+                    }
+                    return VuiKeyAction(swallow: false)
+                }
+            }
             syllable.append(ch)
             return VuiKeyAction(swallow: false)
         }
@@ -357,6 +404,13 @@ public final class VuiKeyEngine {
             syllable = newSyl
             if undone {
                 wordSealed = true
+                if config.smartEnglish && lastUndoKey != nil {
+                    let dec = Self.decompose(syllable)
+                    if dec.final.count >= 2 && !Self.validFinals.contains(Self.lowerASCIIString(dec.final)) {
+                        syllable = rawHistory
+                        lastUndoKey = nil
+                    }
+                }
             } else if config.smartEnglish && Self.checkAutoRestoreEnglish(currentSyl: syllable, rawHistory: rawHistory) {
                 syllable = rawHistory
                 wordSealed = true
@@ -599,8 +653,11 @@ public final class VuiKeyEngine {
             if initLower == "dd" || initLower == "đd" || initLower == "q" {
                 return false
             }
-            if nextCh.lowercased() == "w" && !syl.isEmpty && validInitials.contains(lowerBaseString(syl)) {
-                return false
+            if nextCh.lowercased() == "w" && !syl.isEmpty {
+                let prevInit = lowerBaseString(syl)
+                if prevInit != "s" && prevInit != "t" && prevInit != "d" && validInitials.contains(prevInit) {
+                    return false
+                }
             }
             return !validInitials.contains(initLower)
         }
@@ -983,6 +1040,7 @@ public final class VuiKeyEngine {
                     syl[curToneIdx] = Self.applyToneToBase(meta.base, tone: .none)
                 }
                 syl.append(ch)
+                lastUndoKey = lc
                 return (syl, true, true)
             }
 
@@ -1057,6 +1115,13 @@ public final class VuiKeyEngine {
 
             if vBase == "ă" || vBase == "ơ" || vBase == "ư" || vBase == "ươ" || vBase == "uơ" ||
                (prevWasW && vBase.contains(where: { "ăơư".contains($0) })) {
+                let shorthandU = dec.vowels.count == 1 && vBase == "ư" &&
+                    !String(rawHistory).lowercased().contains("u")
+                if shorthandU {
+                    syl.removeSubrange(dec.vowelStart..<dec.vowelEnd)
+                    syl.append(ch)
+                    return (syl, true, true)
+                }
                 for i in dec.vowelStart..<dec.vowelEnd {
                     if let meta = Self.runeToMeta[syl[i]] {
                         syl[i] = Self.changeVowelShape(syl[i], newLowerBase: meta.ascii)
