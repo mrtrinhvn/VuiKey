@@ -53,7 +53,9 @@ func TestBugReproduction_NhacDiDang_ZeroDuplicateOnDelete(t *testing.T) {
 }
 
 func TestSlidingSyllableWindow_ConcatenatedWithTones(t *testing.T) {
-	eng := NewEngine(DefaultConfig())
+	cfg := DefaultConfig()
+	cfg.SyllableSplit = true
+	eng := NewEngine(cfg)
 	input := "nhacjdiujdangfnhacjtieengschoitai"
 	got := simulateEditor(eng, input)
 	want := "nhạcdịudàngnhạctiếngchoitai"
@@ -237,6 +239,66 @@ func TestSmartEnglishAndDoubleKeyUndo(t *testing.T) {
 		{"center", "center"},
 		{"city", "city"},
 		{"general", "general"},
+		{"download", "download"},
+		{"downloads", "downloads"},
+		{"however", "however"},
+		{"coworker", "coworker"},
+		{"before", "before"},
+		{"cursor", "cursor"},
+		{"google", "google"},
+		{"server", "server"},
+		{"service", "service"},
+		{"border", "border"},
+		{"order", "order"},
+		{"target", "target"},
+		{"margin", "margin"},
+		{"market", "market"},
+		{"hardware", "hardware"},
+		{"software", "software"},
+		{"markdown", "markdown"},
+		{"dashboard", "dashboard"},
+		{"bookmark", "bookmark"},
+		{"desktop", "desktop"},
+		{"bootstrap", "bootstrap"},
+		{"dark", "dark"},
+		{"mark", "mark"},
+		{"park", "park"},
+		{"card", "card"},
+		{"hard", "hard"},
+		{"bird", "bird"},
+		{"task", "task"},
+		{"mask", "mask"},
+		{"desk", "desk"},
+		{"disk", "disk"},
+		{"risk", "risk"},
+		{"push", "push"},
+		{"bash", "bash"},
+		{"cash", "cash"},
+		{"dash", "dash"},
+		{"hash", "hash"},
+		{"cool", "cool"},
+		{"tool", "tool"},
+		{"pool", "pool"},
+		{"bool", "bool"},
+		{"look", "look"},
+		{"book", "book"},
+		{"hook", "hook"},
+		{"cook", "cook"},
+		{"good", "good"},
+		{"mood", "mood"},
+		{"need", "need"},
+		{"seed", "seed"},
+		{"seek", "seek"},
+		{"towel", "towel"},
+		{"vowel", "vowel"},
+		{"howl", "howl"},
+		{"thread", "thread"},
+		{"default", "default"},
+		{"result", "result"},
+		{"request", "request"},
+		{"response", "response"},
+		{"restore", "restore"},
+		{"support", "support"},
 		{"ddda", "dda"},
 		{"tooi", "tôi"},
 		{"toooi", "tooi"},
@@ -247,6 +309,25 @@ func TestSmartEnglishAndDoubleKeyUndo(t *testing.T) {
 		got := simulateEditor(eng, tc.in)
 		if got != tc.want {
 			t.Errorf("Input %q:\n  got:  %q\n  want: %q", tc.in, got, tc.want)
+		}
+
+		// Also verify Fcitx5 IME code path (ProcessKeyForIME) produces the exact same output!
+		eng.Reset()
+		var committed string
+		var preedit string
+		for _, ch := range tc.in {
+			c, p, handled := eng.ProcessKeyForIME(ch)
+			if handled {
+				committed += c
+				preedit = p
+			} else {
+				committed += preedit + string(ch)
+				preedit = ""
+			}
+		}
+		gotIME := committed + preedit
+		if gotIME != tc.want {
+			t.Errorf("ProcessKeyForIME(%q):\n  got:  %q\n  want: %q", tc.in, gotIME, tc.want)
 		}
 	}
 }

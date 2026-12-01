@@ -35,6 +35,16 @@ class MainActivity : Activity() {
         val scroll = ScrollView(this).apply {
             setBackgroundColor(Color.parseColor("#090D16"))
             isFillViewport = true
+            fitsSystemWindows = true
+            setOnApplyWindowInsetsListener { v, insets ->
+                v.setPadding(
+                    insets.systemWindowInsetLeft,
+                    insets.systemWindowInsetTop,
+                    insets.systemWindowInsetRight,
+                    insets.systemWindowInsetBottom
+                )
+                insets
+            }
         }
 
         val container = LinearLayout(this).apply {

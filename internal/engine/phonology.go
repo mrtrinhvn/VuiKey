@@ -110,6 +110,35 @@ var openMultiVowelNuclei = map[string]bool{
 	"ua": true, "ue": true, "uo": true, "uy": true, "uye": true,
 }
 
+// validBaseVowelClusters contains all valid 2- and 3-vowel Vietnamese nuclei INCLUDING vowel diacritics
+// (ă, â, ê, ô, ơ, ư). Clusters outside this set — such as "êo" (from "before" = b-e-f-o-r-e -> "bểo"),
+// "ơe" (from "however"/"towel"/"vowel"), or "ơo" (from "coworker") — never occur in Vietnamese.
+var validBaseVowelClusters = map[string]bool{
+	// Plain 2-vowel clusters
+	"ai": true, "ao": true, "au": true, "ay": true,
+	"eo": true, "eu": true,
+	"ia": true, "ie": true, "iu": true,
+	"oa": true, "oe": true, "oi": true, "oo": true,
+	"ua": true, "ue": true, "ui": true, "uo": true, "uu": true, "uy": true,
+	"ye": true,
+	// Diacritic 2-vowel clusters (including valid intermediate typing states like "ưo")
+	"âu": true, "ây": true,
+	"êu": true, "iê": true, "yê": true,
+	"oă": true, "oâ": true,
+	"ôi": true, "ơi": true,
+	"uă": true, "uâ": true, "uê": true, "uô": true, "uơ": true,
+	"ưa": true, "ưi": true, "ươ": true, "ưo": true, "ưu": true,
+	// Plain 3-vowel clusters
+	"ieu": true, "yeu": true,
+	"oai": true, "oay": true, "oao": true, "oeo": true,
+	"uai": true, "uay": true, "uoi": true, "uou": true,
+	"uya": true, "uye": true, "uyu": true,
+	// Diacritic 3-vowel clusters
+	"iêu": true, "yêu": true,
+	"uây": true, "uôi": true, "uơi": true, "uơu": true,
+	"uyê": true, "ươi": true, "ươu": true,
+}
+
 func isStopFinal(finalLower string) bool {
 	return finalLower == "c" || finalLower == "ch" || finalLower == "p" || finalLower == "t"
 }
@@ -280,6 +309,7 @@ var commonEnglishTechWords = map[string]bool{
 	"editor": true, "editors": true, "monitor": true, "monitors": true,
 	"data": true, "photo": true, "photos": true, "develop": true, "develops": true,
 	"event": true, "events": true, "element": true, "elements": true, "general": true,
+	"cursor": true, "cursors": true,
 }
 
 // checkAutoRestoreEnglish evaluates the whole current word ("chỉnh thể từ") against Vietnamese phonotactic laws.
@@ -319,13 +349,19 @@ func checkAutoRestoreEnglish(currentSyl []rune, rawHistory []rune) bool {
 		return true
 	}
 
-	// Law 2: Vowel nucleus must be a valid Vietnamese vowel cluster (1 to 3 vowels)
+	// Law 2: Vowel nucleus must be a valid Vietnamese vowel cluster (both ASCII shape and diacritic shape)
 	if len(dec.vowels) > 3 {
 		return true
 	}
 	vASC := lowerASCIIString(dec.vowels)
 	if !validVowelClusters[vASC] {
 		return true
+	}
+	if len(dec.vowels) >= 2 {
+		vBase := lowerBaseString(dec.vowels)
+		if !validBaseVowelClusters[vBase] {
+			return true
+		}
 	}
 
 	// Law 3: Final consonant & syllable closure laws

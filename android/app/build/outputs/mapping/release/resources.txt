@@ -1,0 +1,22 @@
+@com.echipco.vuikey:drawable/ic_launcher_background : reachable=false
+@com.echipco.vuikey:drawable/ic_launcher_foreground : reachable=false
+@com.echipco.vuikey:mipmap/ic_launcher : reachable=true
+    @com.echipco.vuikey:drawable/ic_launcher_background
+    @com.echipco.vuikey:drawable/ic_launcher_foreground
+@com.echipco.vuikey:string/app_name : reachable=true
+@com.echipco.vuikey:string/ime_name : reachable=true
+@com.echipco.vuikey:string/subtype_en : reachable=false
+@com.echipco.vuikey:string/subtype_vi : reachable=false
+@com.echipco.vuikey:xml/method : reachable=true
+    @com.echipco.vuikey:mipmap/ic_launcher
+    @com.echipco.vuikey:string/subtype_vi
+    @com.echipco.vuikey:string/subtype_en
+
+The root reachable resources are:
+ mipmap:ic_launcher:2130837504
+ string:app_name:2130903040
+ string:ime_name:2130903041
+ xml:method:2130968576
+Unused resources are: 
+
+Resource shrinking did not work (grew from 243454 to 243462); using original instead

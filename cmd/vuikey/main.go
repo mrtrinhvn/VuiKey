@@ -186,9 +186,9 @@ func runSelfTest() int {
 			"nhacdidangnhactiengdidangtiengchoitai",
 		},
 		{
-			"2. Sliding Syllable Window (Concatenated + Tones)",
-			"nhacjdiujdangfnhacjtieengschoitai",
-			"nhạcdịudàngnhạctiếngchoitai",
+			"2. Whole-Word English Guard (download, google, server, before, inter, mmopot)",
+			"download google server before however inter mmopot",
+			"download google server before however inter mmopot",
 		},
 		{
 			"3. Rollover Sequence (mà thành khác nữa)",

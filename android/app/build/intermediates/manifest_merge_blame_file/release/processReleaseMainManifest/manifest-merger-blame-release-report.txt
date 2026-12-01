@@ -1,0 +1,84 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="com.echipco.vuikey"
+4    android:versionCode="100"
+5    android:versionName="1.0.0" >
+6
+7    <uses-sdk
+8        android:minSdkVersion="24"
+9        android:targetSdkVersion="36" />
+10
+11    <!-- Only Vibration permission for Haptic key press feedback; ZERO internet permission for 100% privacy -->
+12    <uses-permission android:name="android.permission.VIBRATE" />
+12-->/home/tao/Projects/VuiKey/android/app/src/main/AndroidManifest.xml:5:5-66
+12-->/home/tao/Projects/VuiKey/android/app/src/main/AndroidManifest.xml:5:22-63
+13
+14    <application
+14-->/home/tao/Projects/VuiKey/android/app/src/main/AndroidManifest.xml:7:5-42:19
+15        android:allowBackup="true"
+15-->/home/tao/Projects/VuiKey/android/app/src/main/AndroidManifest.xml:8:9-35
+16        android:extractNativeLibs="false"
+17        android:icon="@mipmap/ic_launcher"
+17-->/home/tao/Projects/VuiKey/android/app/src/main/AndroidManifest.xml:9:9-43
+18        android:label="@string/app_name"
+18-->/home/tao/Projects/VuiKey/android/app/src/main/AndroidManifest.xml:11:9-41
+19        android:roundIcon="@mipmap/ic_launcher"
+19-->/home/tao/Projects/VuiKey/android/app/src/main/AndroidManifest.xml:10:9-48
+20        android:supportsRtl="true"
+20-->/home/tao/Projects/VuiKey/android/app/src/main/AndroidManifest.xml:12:9-35
+21        android:theme="@android:style/Theme.DeviceDefault.NoActionBar" >
+21-->/home/tao/Projects/VuiKey/android/app/src/main/AndroidManifest.xml:13:9-71
+22
+23        <!-- VuiKey Studio Configuration & Sandbox Activity -->
+24        <activity
+24-->/home/tao/Projects/VuiKey/android/app/src/main/AndroidManifest.xml:16:9-25:20
+25            android:name="com.echipco.vuikey.ui.MainActivity"
+25-->/home/tao/Projects/VuiKey/android/app/src/main/AndroidManifest.xml:17:13-44
+26            android:exported="true"
+26-->/home/tao/Projects/VuiKey/android/app/src/main/AndroidManifest.xml:18:13-36
+27            android:label="@string/app_name"
+27-->/home/tao/Projects/VuiKey/android/app/src/main/AndroidManifest.xml:19:13-45
+28            android:windowSoftInputMode="stateHidden|adjustResize" >
+28-->/home/tao/Projects/VuiKey/android/app/src/main/AndroidManifest.xml:20:13-67
+29            <intent-filter>
+29-->/home/tao/Projects/VuiKey/android/app/src/main/AndroidManifest.xml:21:13-24:29
+30                <action android:name="android.intent.action.MAIN" />
+30-->/home/tao/Projects/VuiKey/android/app/src/main/AndroidManifest.xml:22:17-69
+30-->/home/tao/Projects/VuiKey/android/app/src/main/AndroidManifest.xml:22:25-66
+31
+32                <category android:name="android.intent.category.LAUNCHER" />
+32-->/home/tao/Projects/VuiKey/android/app/src/main/AndroidManifest.xml:23:17-77
+32-->/home/tao/Projects/VuiKey/android/app/src/main/AndroidManifest.xml:23:27-74
+33            </intent-filter>
+34        </activity>
+35
+36        <!-- VuiKey Vietnamese InputMethodService -->
+37        <service
+37-->/home/tao/Projects/VuiKey/android/app/src/main/AndroidManifest.xml:28:9-40:19
+38            android:name="com.echipco.vuikey.ime.VuiKeyInputMethodService"
+38-->/home/tao/Projects/VuiKey/android/app/src/main/AndroidManifest.xml:29:13-57
+39            android:directBootAware="true"
+39-->/home/tao/Projects/VuiKey/android/app/src/main/AndroidManifest.xml:33:13-43
+40            android:exported="true"
+40-->/home/tao/Projects/VuiKey/android/app/src/main/AndroidManifest.xml:30:13-36
+41            android:label="@string/ime_name"
+41-->/home/tao/Projects/VuiKey/android/app/src/main/AndroidManifest.xml:31:13-45
+42            android:permission="android.permission.BIND_INPUT_METHOD" >
+42-->/home/tao/Projects/VuiKey/android/app/src/main/AndroidManifest.xml:32:13-70
+43            <intent-filter>
+43-->/home/tao/Projects/VuiKey/android/app/src/main/AndroidManifest.xml:34:13-36:29
+44                <action android:name="android.view.InputMethod" />
+44-->/home/tao/Projects/VuiKey/android/app/src/main/AndroidManifest.xml:35:17-67
+44-->/home/tao/Projects/VuiKey/android/app/src/main/AndroidManifest.xml:35:25-64
+45            </intent-filter>
+46
+47            <meta-data
+47-->/home/tao/Projects/VuiKey/android/app/src/main/AndroidManifest.xml:37:13-39:50
+48                android:name="android.view.im"
+48-->/home/tao/Projects/VuiKey/android/app/src/main/AndroidManifest.xml:38:17-47
+49                android:resource="@xml/method" />
+49-->/home/tao/Projects/VuiKey/android/app/src/main/AndroidManifest.xml:39:17-47
+50        </service>
+51    </application>
+52
+53</manifest>

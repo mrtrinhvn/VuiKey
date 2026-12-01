@@ -27,7 +27,7 @@ data class VuiKeyConfig(
     var enabled: Boolean = true,
     var mode: InputMode = InputMode.TELEX,
     var smartEnglish: Boolean = true,
-    var syllableSplit: Boolean = true,
+    var syllableSplit: Boolean = false,
     var modernToneStyle: Boolean = false,
     var enableMacros: Boolean = true,
     var hapticFeedback: Boolean = true,
@@ -621,6 +621,19 @@ class VuiKeyEngine(var config: VuiKeyConfig = VuiKeyConfig()) {
             "ua", "ue", "uo", "uy", "uye"
         )
 
+        private val validBaseVowelClusters = setOf(
+            "ai", "ao", "au", "ay", "eo", "eu",
+            "ia", "ie", "iu", "oa", "oe", "oi", "oo",
+            "ua", "ue", "ui", "uo", "uu", "uy", "ye",
+            "âu", "ây", "êu", "iê", "yê", "oă", "oâ",
+            "ôi", "ơi", "uă", "uâ", "uê", "uô", "uơ",
+            "ưa", "ưi", "ươ", "ưo", "ưu",
+            "ieu", "yeu", "oai", "oay", "oao", "oeo",
+            "uai", "uay", "uoi", "uou", "uya", "uye", "uyu",
+            "iêu", "yêu", "uây", "uôi", "uơi", "uơu",
+            "uyê", "ươi", "ươu"
+        )
+
         private val invalidTwoCharStarts = setOf(
             "ab", "ad", "ag", "ak", "al", "ar", "av"
         )
@@ -670,7 +683,8 @@ class VuiKeyEngine(var config: VuiKeyConfig = VuiKeyConfig()) {
             "doctor", "doctors", "color", "colors",
             "editor", "editors", "monitor", "monitors",
             "data", "photo", "photos", "develop", "develops",
-            "event", "events", "element", "elements", "general"
+            "event", "events", "element", "elements", "general",
+            "cursor", "cursors"
         )
 
         fun computeMinimalDiff(oldSyl: List<Char>, newSyl: List<Char>): Pair<Int, String> {
@@ -860,6 +874,7 @@ class VuiKeyEngine(var config: VuiKeyConfig = VuiKeyConfig()) {
             if (dec.vowels.size > 3) return true
             val vASC = lowerASCIIString(dec.vowels)
             if (!validVowelClusters.contains(vASC)) return true
+            if (dec.vowels.size >= 2 && !validBaseVowelClusters.contains(lowerBaseString(dec.vowels))) return true
 
             if (dec.finalConsonants.isNotEmpty()) {
                 for (r in dec.finalConsonants) {

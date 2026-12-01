@@ -1,0 +1,8 @@
+com.echipco.vuikey.app-pngs-0 /home/tao/Projects/VuiKey/android/app/build/generated/res/pngs/release
+com.echipco.vuikey.app-resValues-1 /home/tao/Projects/VuiKey/android/app/build/generated/res/resValues/release
+com.echipco.vuikey.app-packageReleaseResources-2 /home/tao/Projects/VuiKey/android/app/build/intermediates/incremental/release/packageReleaseResources/merged.dir
+com.echipco.vuikey.app-packageReleaseResources-3 /home/tao/Projects/VuiKey/android/app/build/intermediates/incremental/release/packageReleaseResources/stripped.dir
+com.echipco.vuikey.app-merged-not-compiled-resources-4 /home/tao/Projects/VuiKey/android/app/build/intermediates/merged-not-compiled-resources/release
+com.echipco.vuikey.app-release-5 /home/tao/Projects/VuiKey/android/app/build/intermediates/merged_res/release/mergeReleaseResources
+com.echipco.vuikey.app-main-6 /home/tao/Projects/VuiKey/android/app/src/main/res
+com.echipco.vuikey.app-release-7 /home/tao/Projects/VuiKey/android/app/src/release/res

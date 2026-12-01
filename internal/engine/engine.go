@@ -142,7 +142,7 @@ func DefaultConfig() Config {
 		Enabled:         true,
 		Mode:            ModeTelex,
 		SmartEnglish:    true,
-		SyllableSplit:   true,
+		SyllableSplit:   false,
 		ModernToneStyle: false,
 		EnableMacros:    false,
 		Macros: map[string]string{
@@ -927,7 +927,7 @@ func (e *Engine) ProcessKeyForIME(ch rune) (commitPrefix string, currentPreedit 
 
 	if e.Cfg.SmartEnglish && isEnglishOnlyPrefix(e.syllable, ch) {
 		e.wordSealed = true
-		e.syllable = append(e.syllable, ch)
+		e.syllable = append([]rune(nil), e.rawHistory...)
 		return "", string(e.syllable), true
 	}
 

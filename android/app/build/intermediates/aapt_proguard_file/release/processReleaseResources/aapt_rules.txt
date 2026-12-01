@@ -1,0 +1,2 @@
+-keep class com.echipco.vuikey.ime.VuiKeyInputMethodService { <init>(); }
+-keep class com.echipco.vuikey.ui.MainActivity { <init>(); }

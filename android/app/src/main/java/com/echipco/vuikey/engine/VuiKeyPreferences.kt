@@ -17,7 +17,7 @@ object VuiKeyPreferences {
             enabled = prefs.getBoolean(KEY_ENABLED, true),
             mode = InputMode.fromCode(prefs.getInt(KEY_MODE, InputMode.TELEX.code)),
             smartEnglish = prefs.getBoolean(KEY_SMART_ENGLISH, true),
-            syllableSplit = prefs.getBoolean(KEY_SYLLABLE_SPLIT, true),
+            syllableSplit = prefs.getBoolean(KEY_SYLLABLE_SPLIT, false),
             modernToneStyle = prefs.getBoolean(KEY_MODERN_TONE, false),
             hapticFeedback = prefs.getBoolean(KEY_HAPTIC, true)
         )

@@ -39,7 +39,7 @@ public struct VuiKeyConfig: Codable {
         enabled: Bool = true,
         mode: InputMode = .telex,
         smartEnglish: Bool = true,
-        syllableSplit: Bool = true,
+        syllableSplit: Bool = false,
         modernToneStyle: Bool = false,
         enableMacros: Bool = false,
         macros: [String: String] = ["vn": "Việt Nam"]
@@ -174,6 +174,19 @@ public final class VuiKeyEngine {
         "ua", "ue", "uo", "uy", "uye"
     ]
 
+    private static let validBaseVowelClusters: Set<String> = [
+        "ai", "ao", "au", "ay", "eo", "eu",
+        "ia", "ie", "iu", "oa", "oe", "oi", "oo",
+        "ua", "ue", "ui", "uo", "uu", "uy", "ye",
+        "âu", "ây", "êu", "iê", "yê", "oă", "oâ",
+        "ôi", "ơi", "uă", "uâ", "uê", "uô", "uơ",
+        "ưa", "ưi", "ươ", "ưo", "ưu",
+        "ieu", "yeu", "oai", "oay", "oao", "oeo",
+        "uai", "uay", "uoi", "uou", "uya", "uye", "uyu",
+        "iêu", "yêu", "uây", "uôi", "uơi", "uơu",
+        "uyê", "ươi", "ươu"
+    ]
+
     private static let invalidTwoCharStarts: Set<String> = [
         "ab", "ad", "ag", "ak", "al", "ar", "av"
     ]
@@ -223,7 +236,8 @@ public final class VuiKeyEngine {
         "doctor", "doctors", "color", "colors",
         "editor", "editors", "monitor", "monitors",
         "data", "photo", "photos", "develop", "develops",
-        "event", "events", "element", "elements", "general"
+        "event", "events", "element", "elements", "general",
+        "cursor", "cursors"
     ]
 
     public init(config: VuiKeyConfig = VuiKeyConfig()) {
@@ -636,6 +650,9 @@ public final class VuiKeyEngine {
         }
         let vASC = lowerASCIIString(dec.vowels)
         if !validVowelClusters.contains(vASC) {
+            return true
+        }
+        if dec.vowels.count >= 2 && !validBaseVowelClusters.contains(lowerBaseString(dec.vowels)) {
             return true
         }
 

@@ -1,0 +1,346 @@
+com.echipco.vuikey.engine.VuiKeyEngine$Companion
+com.echipco.vuikey.R$mipmap
+com.echipco.vuikey.engine.Tone
+com.echipco.vuikey.engine.VuiKeyEngine
+com.echipco.vuikey.ui.MainActivity$onCreate$settingsCard$1$1
+com.echipco.vuikey.R$drawable
+com.echipco.vuikey.engine.VuiKeyEngine$isValidVietnameseSyllableForReedit$rawLower$1
+com.echipco.vuikey.engine.InputMode$Companion
+com.echipco.vuikey.ui.MainActivity
+com.echipco.vuikey.engine.VuiKeyAction
+com.echipco.vuikey.ime.VuiKeyInputMethodService$setupBackspaceRepeat$repeatRunnable$1
+com.echipco.vuikey.engine.VowelMeta
+com.echipco.vuikey.engine.VuiKeyEngine$Companion$checkAutoRestoreEnglish$rawLower$1
+com.echipco.vuikey.ui.MainActivity$onCreate$settingsCard$1$2
+com.echipco.vuikey.engine.Tone$Companion
+com.echipco.vuikey.engine.VuiKeyConfig
+com.echipco.vuikey.ui.MainActivity$onCreate$settingsCard$1$4
+com.echipco.vuikey.engine.VuiKeyPreferences
+com.echipco.vuikey.R
+com.echipco.vuikey.engine.InputMode
+com.echipco.vuikey.ime.VuiKeyInputMethodService
+com.echipco.vuikey.R$string
+com.echipco.vuikey.R$xml
+com.echipco.vuikey.engine.DecomposedSyllable
+com.echipco.vuikey.ui.MainActivity$onCreate$settingsCard$1$3
+com.echipco.vuikey.engine.Tone: com.echipco.vuikey.engine.Tone HOI
+com.echipco.vuikey.ime.VuiKeyInputMethodService: java.util.List numberRows
+com.echipco.vuikey.ime.VuiKeyInputMethodService: long lastShiftTapMs
+com.echipco.vuikey.R$string: int app_name
+com.echipco.vuikey.engine.VowelMeta: char base
+com.echipco.vuikey.engine.VuiKeyPreferences: java.lang.String KEY_MODERN_TONE
+com.echipco.vuikey.ime.VuiKeyInputMethodService: java.util.List letterRows
+com.echipco.vuikey.engine.VuiKeyConfig: boolean enabled
+com.echipco.vuikey.engine.VowelMeta: boolean upper
+com.echipco.vuikey.engine.Tone: kotlin.enums.EnumEntries $ENTRIES
+com.echipco.vuikey.engine.VuiKeyEngine: java.util.Set closedVowelNuclei
+com.echipco.vuikey.engine.InputMode: com.echipco.vuikey.engine.InputMode TELEX
+com.echipco.vuikey.engine.VuiKeyConfig: boolean hapticFeedback
+com.echipco.vuikey.engine.VuiKeyEngine: java.util.Map vowelTable
+com.echipco.vuikey.ui.MainActivity$onCreate$settingsCard$1$1: com.echipco.vuikey.ui.MainActivity this$0
+com.echipco.vuikey.engine.VuiKeyConfig: boolean modernToneStyle
+com.echipco.vuikey.engine.Tone: com.echipco.vuikey.engine.Tone SAC
+com.echipco.vuikey.engine.InputMode: com.echipco.vuikey.engine.InputMode$Companion Companion
+com.echipco.vuikey.R$string: int subtype_vi
+com.echipco.vuikey.ime.VuiKeyInputMethodService: android.widget.LinearLayout rootLayout
+com.echipco.vuikey.ui.MainActivity$onCreate$settingsCard$1$3: com.echipco.vuikey.ui.MainActivity this$0
+com.echipco.vuikey.engine.VuiKeyPreferences: java.lang.String KEY_HAPTIC
+com.echipco.vuikey.engine.VuiKeyEngine: char lastUndoKey
+com.echipco.vuikey.R$mipmap: int ic_launcher
+com.echipco.vuikey.engine.VuiKeyEngine: java.util.Set validVowelClusters
+com.echipco.vuikey.engine.DecomposedSyllable: java.util.List vowels
+com.echipco.vuikey.ime.VuiKeyInputMethodService: boolean isShifted
+com.echipco.vuikey.R$drawable: int ic_launcher_foreground
+com.echipco.vuikey.engine.VuiKeyEngine: java.util.Set commonEnglishTechWords
+com.echipco.vuikey.engine.DecomposedSyllable: int vowelStart
+com.echipco.vuikey.engine.VuiKeyPreferences: java.lang.String KEY_MODE
+com.echipco.vuikey.engine.VuiKeyEngine: java.util.ArrayList syllable
+com.echipco.vuikey.engine.VuiKeyEngine$isValidVietnameseSyllableForReedit$rawLower$1: com.echipco.vuikey.engine.VuiKeyEngine$isValidVietnameseSyllableForReedit$rawLower$1 INSTANCE
+com.echipco.vuikey.engine.VuiKeyPreferences: java.lang.String PREFS_NAME
+com.echipco.vuikey.engine.InputMode: int code
+com.echipco.vuikey.engine.Tone: com.echipco.vuikey.engine.Tone HUYEN
+com.echipco.vuikey.engine.VuiKeyAction: int backspaces
+com.echipco.vuikey.engine.VuiKeyAction: java.lang.String commitText
+com.echipco.vuikey.engine.VuiKeyConfig: com.echipco.vuikey.engine.InputMode mode
+com.echipco.vuikey.engine.Tone: int index
+com.echipco.vuikey.R$string: int ime_name
+com.echipco.vuikey.engine.VuiKeyEngine: boolean delayedD
+com.echipco.vuikey.ime.VuiKeyInputMethodService$setupBackspaceRepeat$repeatRunnable$1: com.echipco.vuikey.ime.VuiKeyInputMethodService this$0
+com.echipco.vuikey.engine.VuiKeyConfig: boolean enableMacros
+com.echipco.vuikey.engine.VuiKeyEngine: java.util.Set invalidTwoCharStarts
+com.echipco.vuikey.engine.VuiKeyEngine: java.util.Set openMultiVowelNuclei
+com.echipco.vuikey.ime.VuiKeyInputMethodService: android.widget.TextView statusPreview
+com.echipco.vuikey.engine.VuiKeyPreferences: java.lang.String KEY_SMART_ENGLISH
+com.echipco.vuikey.ui.MainActivity: java.util.List modeButtons
+com.echipco.vuikey.ime.VuiKeyInputMethodService: boolean isSymbolLayer
+com.echipco.vuikey.engine.VuiKeyEngine: com.echipco.vuikey.engine.VuiKeyConfig config
+com.echipco.vuikey.engine.VuiKeyAction: boolean swallow
+com.echipco.vuikey.engine.VowelMeta: com.echipco.vuikey.engine.Tone tone
+com.echipco.vuikey.engine.VuiKeyEngine$Companion$checkAutoRestoreEnglish$rawLower$1: com.echipco.vuikey.engine.VuiKeyEngine$Companion$checkAutoRestoreEnglish$rawLower$1 INSTANCE
+com.echipco.vuikey.ui.MainActivity$onCreate$settingsCard$1$4: com.echipco.vuikey.ui.MainActivity this$0
+com.echipco.vuikey.engine.VuiKeyEngine: java.util.Set validInitials
+com.echipco.vuikey.engine.VuiKeyPreferences: java.lang.String KEY_ENABLED
+com.echipco.vuikey.ime.VuiKeyInputMethodService: com.echipco.vuikey.engine.VuiKeyEngine engine
+com.echipco.vuikey.ui.MainActivity$onCreate$settingsCard$1$2: com.echipco.vuikey.ui.MainActivity this$0
+com.echipco.vuikey.engine.VuiKeyConfig: java.util.Map macros
+com.echipco.vuikey.engine.InputMode: java.lang.String displayName
+com.echipco.vuikey.ime.VuiKeyInputMethodService: android.os.Handler handler
+com.echipco.vuikey.engine.VuiKeyEngine: java.util.Map runeToMeta
+com.echipco.vuikey.engine.Tone: com.echipco.vuikey.engine.Tone$Companion Companion
+com.echipco.vuikey.ime.VuiKeyInputMethodService: android.widget.LinearLayout rowsContainer
+com.echipco.vuikey.engine.VowelMeta: char ascii
+com.echipco.vuikey.engine.VuiKeyConfig: boolean syllableSplit
+com.echipco.vuikey.ime.VuiKeyInputMethodService: boolean isCapsLocked
+com.echipco.vuikey.R$xml: int method
+kotlin.jvm.internal.Lambda: int arity
+com.echipco.vuikey.engine.DecomposedSyllable: java.util.List initial
+com.echipco.vuikey.R$string: int subtype_en
+com.echipco.vuikey.engine.InputMode: com.echipco.vuikey.engine.InputMode[] $VALUES
+com.echipco.vuikey.engine.InputMode: kotlin.enums.EnumEntries $ENTRIES
+com.echipco.vuikey.engine.VuiKeyEngine: boolean wordSealed
+com.echipco.vuikey.engine.VuiKeyEngine: com.echipco.vuikey.engine.VuiKeyEngine$Companion Companion
+com.echipco.vuikey.engine.InputMode: com.echipco.vuikey.engine.InputMode VNI
+com.echipco.vuikey.R$drawable: int ic_launcher_background
+com.echipco.vuikey.ime.VuiKeyInputMethodService: android.widget.Button langButton
+com.echipco.vuikey.engine.Tone: com.echipco.vuikey.engine.Tone NONE
+com.echipco.vuikey.engine.Tone: com.echipco.vuikey.engine.Tone NANG
+com.echipco.vuikey.engine.VuiKeyPreferences: java.lang.String KEY_SYLLABLE_SPLIT
+com.echipco.vuikey.ui.MainActivity: com.echipco.vuikey.engine.VuiKeyConfig cfg
+com.echipco.vuikey.engine.InputMode: com.echipco.vuikey.engine.InputMode TELEX_VNI
+com.echipco.vuikey.engine.Tone: com.echipco.vuikey.engine.Tone NGA
+com.echipco.vuikey.engine.DecomposedSyllable: int vowelEnd
+com.echipco.vuikey.engine.VuiKeyConfig: boolean smartEnglish
+com.echipco.vuikey.ime.VuiKeyInputMethodService: android.widget.Button modeButton
+com.echipco.vuikey.engine.VuiKeyEngine: java.util.ArrayList rawHistory
+com.echipco.vuikey.engine.VuiKeyEngine: java.util.Set validFinals
+com.echipco.vuikey.engine.VuiKeyPreferences: com.echipco.vuikey.engine.VuiKeyPreferences INSTANCE
+com.echipco.vuikey.engine.Tone: com.echipco.vuikey.engine.Tone[] $VALUES
+com.echipco.vuikey.engine.DecomposedSyllable: java.util.List finalConsonants
+com.echipco.vuikey.engine.VuiKeyEngine: com.echipco.vuikey.engine.VuiKeyAction tryModifySurroundingWord(java.lang.String,char)
+com.echipco.vuikey.engine.VowelMeta: com.echipco.vuikey.engine.VowelMeta copy(char,char,com.echipco.vuikey.engine.Tone,boolean)
+com.echipco.vuikey.engine.Tone: com.echipco.vuikey.engine.Tone[] $values()
+com.echipco.vuikey.ui.MainActivity$onCreate$settingsCard$1$1: void invoke(boolean)
+com.echipco.vuikey.engine.DecomposedSyllable: DecomposedSyllable()
+com.echipco.vuikey.engine.DecomposedSyllable: com.echipco.vuikey.engine.DecomposedSyllable copy$default(com.echipco.vuikey.engine.DecomposedSyllable,java.util.List,java.util.List,java.util.List,int,int,int,java.lang.Object)
+com.echipco.vuikey.engine.VuiKeyConfig: boolean equals(java.lang.Object)
+com.echipco.vuikey.ui.MainActivity: void refreshModeButtons()
+com.echipco.vuikey.engine.InputMode$Companion: InputMode$Companion()
+com.echipco.vuikey.engine.VuiKeyConfig: boolean getSmartEnglish()
+com.echipco.vuikey.engine.VuiKeyConfig: boolean component6()
+com.echipco.vuikey.ime.VuiKeyInputMethodService: void createKeyView$lambda$16(com.echipco.vuikey.ime.VuiKeyInputMethodService,android.view.View)
+com.echipco.vuikey.engine.VuiKeyAction: java.lang.String getCommitText()
+com.echipco.vuikey.engine.Tone$Companion: Tone$Companion(kotlin.jvm.internal.DefaultConstructorMarker)
+com.echipco.vuikey.engine.VuiKeyEngine$Companion: java.util.List extractLastSyllableBeforeCursor(java.lang.String)
+com.echipco.vuikey.engine.DecomposedSyllable: DecomposedSyllable(java.util.List,java.util.List,java.util.List,int,int)
+com.echipco.vuikey.engine.VuiKeyConfig: void setEnableMacros(boolean)
+com.echipco.vuikey.engine.VuiKeyEngine: void handleBackspace()
+com.echipco.vuikey.ime.VuiKeyInputMethodService: boolean isPasswordInputField()
+com.echipco.vuikey.ime.VuiKeyInputMethodService: boolean setupSpacebarWithTrackpad$lambda$20(kotlin.jvm.internal.Ref$FloatRef,kotlin.jvm.internal.Ref$FloatRef,kotlin.jvm.internal.Ref$BooleanRef,com.echipco.vuikey.ime.VuiKeyInputMethodService,android.view.View,android.view.MotionEvent)
+com.echipco.vuikey.ime.VuiKeyInputMethodService: android.view.View onCreateInputView()
+com.echipco.vuikey.engine.VuiKeyEngine$Companion: VuiKeyEngine$Companion(kotlin.jvm.internal.DefaultConstructorMarker)
+com.echipco.vuikey.ui.MainActivity: void onCreate(android.os.Bundle)
+com.echipco.vuikey.engine.VuiKeyEngine$Companion: char applyToneToBase(char,com.echipco.vuikey.engine.Tone)
+com.echipco.vuikey.ui.MainActivity: android.widget.TextView sectionTitle(java.lang.String)
+com.echipco.vuikey.ui.MainActivity$onCreate$settingsCard$1$4: MainActivity$onCreate$settingsCard$1$4(com.echipco.vuikey.ui.MainActivity)
+com.echipco.vuikey.engine.DecomposedSyllable: int hashCode()
+com.echipco.vuikey.engine.DecomposedSyllable: com.echipco.vuikey.engine.DecomposedSyllable copy(java.util.List,java.util.List,java.util.List,int,int)
+com.echipco.vuikey.ime.VuiKeyInputMethodService: void onCreateInputView$lambda$6$lambda$5(com.echipco.vuikey.ime.VuiKeyInputMethodService,android.view.View)
+com.echipco.vuikey.engine.VuiKeyConfig: com.echipco.vuikey.engine.VuiKeyConfig copy$default(com.echipco.vuikey.engine.VuiKeyConfig,boolean,com.echipco.vuikey.engine.InputMode,boolean,boolean,boolean,boolean,boolean,java.util.Map,int,java.lang.Object)
+com.echipco.vuikey.engine.VuiKeyEngine: java.util.Map access$getRuneToMeta$cp()
+com.echipco.vuikey.engine.VuiKeyEngine$Companion: int findToneTargetIndex(com.echipco.vuikey.engine.DecomposedSyllable,boolean)
+com.echipco.vuikey.R$string: R$string()
+com.echipco.vuikey.engine.VowelMeta: com.echipco.vuikey.engine.VowelMeta copy$default(com.echipco.vuikey.engine.VowelMeta,char,char,com.echipco.vuikey.engine.Tone,boolean,int,java.lang.Object)
+com.echipco.vuikey.ui.MainActivity$onCreate$settingsCard$1$2: java.lang.Object invoke(java.lang.Object)
+com.echipco.vuikey.engine.VuiKeyConfig: VuiKeyConfig()
+com.echipco.vuikey.ime.VuiKeyInputMethodService: void onCreate()
+com.echipco.vuikey.ui.MainActivity$onCreate$settingsCard$1$1: MainActivity$onCreate$settingsCard$1$1(com.echipco.vuikey.ui.MainActivity)
+com.echipco.vuikey.engine.VuiKeyEngine$Companion: boolean isModifierForSyllable(com.echipco.vuikey.engine.DecomposedSyllable,char,com.echipco.vuikey.engine.InputMode)
+com.echipco.vuikey.R: R()
+com.echipco.vuikey.engine.DecomposedSyllable: int component5()
+com.echipco.vuikey.ui.MainActivity$onCreate$settingsCard$1$1: java.lang.Object invoke(java.lang.Object)
+com.echipco.vuikey.engine.VuiKeyPreferences: void save(android.content.Context,com.echipco.vuikey.engine.VuiKeyConfig)
+com.echipco.vuikey.engine.VuiKeyConfig: boolean component4()
+com.echipco.vuikey.ui.MainActivity: MainActivity()
+com.echipco.vuikey.ui.MainActivity$onCreate$settingsCard$1$4: java.lang.Object invoke(java.lang.Object)
+com.echipco.vuikey.engine.VuiKeyConfig: void setModernToneStyle(boolean)
+com.echipco.vuikey.ui.MainActivity$onCreate$settingsCard$1$3: MainActivity$onCreate$settingsCard$1$3(com.echipco.vuikey.ui.MainActivity)
+com.echipco.vuikey.R$xml: R$xml()
+com.echipco.vuikey.engine.VuiKeyEngine$Companion: boolean isStopFinal(java.lang.String)
+com.echipco.vuikey.engine.InputMode: int getCode()
+com.echipco.vuikey.engine.DecomposedSyllable: boolean equals(java.lang.Object)
+com.echipco.vuikey.engine.VuiKeyEngine$Companion$checkAutoRestoreEnglish$rawLower$1: VuiKeyEngine$Companion$checkAutoRestoreEnglish$rawLower$1()
+com.echipco.vuikey.engine.InputMode: com.echipco.vuikey.engine.InputMode[] values()
+com.echipco.vuikey.engine.DecomposedSyllable: java.util.List component2()
+com.echipco.vuikey.ime.VuiKeyInputMethodService: int dp(int)
+com.echipco.vuikey.engine.VuiKeyEngine$Companion: VuiKeyEngine$Companion()
+com.echipco.vuikey.engine.VuiKeyConfig: boolean getSyllableSplit()
+com.echipco.vuikey.engine.DecomposedSyllable: java.util.List getVowels()
+com.echipco.vuikey.ui.MainActivity$onCreate$settingsCard$1$3: java.lang.Object invoke(java.lang.Object)
+com.echipco.vuikey.engine.VuiKeyEngine$Companion: boolean access$shouldSplitNewSyllable(com.echipco.vuikey.engine.VuiKeyEngine$Companion,java.util.List,char,com.echipco.vuikey.engine.InputMode)
+com.echipco.vuikey.engine.DecomposedSyllable: java.util.List component3()
+com.echipco.vuikey.engine.VuiKeyEngine: java.util.Set access$getClosedVowelNuclei$cp()
+com.echipco.vuikey.engine.VuiKeyAction: int hashCode()
+com.echipco.vuikey.engine.DecomposedSyllable: int getVowelEnd()
+com.echipco.vuikey.engine.VuiKeyEngine$isValidVietnameseSyllableForReedit$rawLower$1: java.lang.CharSequence invoke(char)
+com.echipco.vuikey.engine.Tone: Tone(java.lang.String,int,int)
+com.echipco.vuikey.ime.VuiKeyInputMethodService: boolean setupBackspaceRepeat$lambda$18(com.echipco.vuikey.ime.VuiKeyInputMethodService,com.echipco.vuikey.ime.VuiKeyInputMethodService$setupBackspaceRepeat$repeatRunnable$1,android.view.View,android.view.MotionEvent)
+com.echipco.vuikey.ui.MainActivity: android.widget.LinearLayout createCard(java.lang.String,java.lang.String)
+com.echipco.vuikey.engine.VuiKeyEngine$Companion: com.echipco.vuikey.engine.Tone access$syllableTone(com.echipco.vuikey.engine.VuiKeyEngine$Companion,java.util.List)
+com.echipco.vuikey.ui.MainActivity: void createToggle$lambda$28$lambda$27(kotlin.jvm.functions.Function1,android.widget.CompoundButton,boolean)
+com.echipco.vuikey.engine.Tone$Companion: com.echipco.vuikey.engine.Tone fromIndex(int)
+com.echipco.vuikey.engine.DecomposedSyllable: java.util.List getFinalConsonants()
+com.echipco.vuikey.ime.VuiKeyInputMethodService: boolean onKeyDown(int,android.view.KeyEvent)
+com.echipco.vuikey.ui.MainActivity: com.echipco.vuikey.engine.VuiKeyConfig access$getCfg$p(com.echipco.vuikey.ui.MainActivity)
+com.echipco.vuikey.engine.InputMode: kotlin.enums.EnumEntries getEntries()
+com.echipco.vuikey.ime.VuiKeyInputMethodService: void onUpdateSelection(int,int,int,int,int,int)
+com.echipco.vuikey.engine.InputMode: com.echipco.vuikey.engine.InputMode[] $values()
+com.echipco.vuikey.engine.VuiKeyEngine$Companion: boolean shouldSplitNewSyllable(java.util.List,char,com.echipco.vuikey.engine.InputMode)
+com.echipco.vuikey.engine.VuiKeyEngine: com.echipco.vuikey.engine.VuiKeyConfig getConfig()
+com.echipco.vuikey.engine.VuiKeyAction: boolean getSwallow()
+com.echipco.vuikey.engine.DecomposedSyllable: java.util.List getInitial()
+com.echipco.vuikey.ime.VuiKeyInputMethodService: void onStartInputView(android.view.inputmethod.EditorInfo,boolean)
+com.echipco.vuikey.engine.VowelMeta: char component1()
+com.echipco.vuikey.engine.VuiKeyConfig: boolean getEnableMacros()
+com.echipco.vuikey.engine.VuiKeyConfig: void setMacros(java.util.Map)
+com.echipco.vuikey.engine.VuiKeyEngine: java.util.Set access$getOpenMultiVowelNuclei$cp()
+com.echipco.vuikey.engine.VuiKeyAction: java.lang.String toString()
+com.echipco.vuikey.engine.VuiKeyConfig: boolean component1()
+com.echipco.vuikey.engine.VuiKeyEngine: java.util.Set access$getValidVowelClusters$cp()
+com.echipco.vuikey.ui.MainActivity: void onCreate$lambda$23$lambda$22(com.echipco.vuikey.ui.MainActivity,android.view.View)
+com.echipco.vuikey.engine.VuiKeyEngine$Companion: java.lang.String lowerBaseString(java.util.List)
+com.echipco.vuikey.engine.VuiKeyEngine$Companion: char access$changeVowelShape(com.echipco.vuikey.engine.VuiKeyEngine$Companion,char,char)
+com.echipco.vuikey.ui.MainActivity: void onCreate$lambda$21$lambda$20$lambda$19(com.echipco.vuikey.ui.MainActivity,com.echipco.vuikey.engine.InputMode,android.view.View)
+com.echipco.vuikey.ui.MainActivity: int dp(int)
+com.echipco.vuikey.engine.VuiKeyEngine$Companion: boolean access$isStopFinal(com.echipco.vuikey.engine.VuiKeyEngine$Companion,java.lang.String)
+com.echipco.vuikey.engine.VowelMeta: char getBase()
+com.echipco.vuikey.engine.VuiKeyAction: boolean equals(java.lang.Object)
+com.echipco.vuikey.engine.InputMode$Companion: InputMode$Companion(kotlin.jvm.internal.DefaultConstructorMarker)
+com.echipco.vuikey.ime.VuiKeyInputMethodService: void setupBackspaceRepeat(android.widget.Button)
+com.echipco.vuikey.ime.VuiKeyInputMethodService: void performBackspace()
+com.echipco.vuikey.ime.VuiKeyInputMethodService: android.os.Handler access$getHandler$p(com.echipco.vuikey.ime.VuiKeyInputMethodService)
+com.echipco.vuikey.engine.Tone: com.echipco.vuikey.engine.Tone[] values()
+com.echipco.vuikey.engine.VuiKeyEngine$Companion: com.echipco.vuikey.engine.Tone syllableTone(java.util.List)
+com.echipco.vuikey.engine.InputMode$Companion: com.echipco.vuikey.engine.InputMode fromCode(int)
+com.echipco.vuikey.ime.VuiKeyInputMethodService: void vibrateKey(android.view.View)
+com.echipco.vuikey.engine.VuiKeyEngine$Companion: boolean checkAutoRestoreEnglish(java.util.List,java.util.List)
+com.echipco.vuikey.engine.VuiKeyAction: com.echipco.vuikey.engine.VuiKeyAction copy$default(com.echipco.vuikey.engine.VuiKeyAction,boolean,int,java.lang.String,int,java.lang.Object)
+com.echipco.vuikey.ime.VuiKeyInputMethodService: void access$performBackspace(com.echipco.vuikey.ime.VuiKeyInputMethodService)
+com.echipco.vuikey.engine.VuiKeyEngine: void setConfig(com.echipco.vuikey.engine.VuiKeyConfig)
+kotlin.jvm.internal.Lambda: java.lang.String toString()
+com.echipco.vuikey.engine.VuiKeyEngine$isValidVietnameseSyllableForReedit$rawLower$1: VuiKeyEngine$isValidVietnameseSyllableForReedit$rawLower$1()
+com.echipco.vuikey.R$drawable: R$drawable()
+com.echipco.vuikey.ui.MainActivity: android.graphics.drawable.GradientDrawable roundedRect$default(com.echipco.vuikey.ui.MainActivity,java.lang.String,int,java.lang.String,int,java.lang.Object)
+com.echipco.vuikey.engine.VuiKeyPreferences: VuiKeyPreferences()
+com.echipco.vuikey.engine.VuiKeyEngine$Companion: java.lang.String lowerASCIIString(java.util.List)
+com.echipco.vuikey.engine.VowelMeta: boolean equals(java.lang.Object)
+com.echipco.vuikey.ui.MainActivity$onCreate$settingsCard$1$3: void invoke(boolean)
+com.echipco.vuikey.engine.DecomposedSyllable: DecomposedSyllable(java.util.List,java.util.List,java.util.List,int,int,int,kotlin.jvm.internal.DefaultConstructorMarker)
+com.echipco.vuikey.engine.InputMode: java.lang.String getDisplayName()
+com.echipco.vuikey.ime.VuiKeyInputMethodService: android.graphics.drawable.GradientDrawable roundedRect$default(com.echipco.vuikey.ime.VuiKeyInputMethodService,java.lang.String,int,java.lang.String,int,java.lang.Object)
+com.echipco.vuikey.engine.VuiKeyAction: VuiKeyAction()
+com.echipco.vuikey.engine.VuiKeyEngine$Companion: boolean isVietnameseVowel(char)
+com.echipco.vuikey.engine.VuiKeyEngine: boolean isValidVietnameseSyllableForReedit(java.util.List)
+com.echipco.vuikey.engine.VowelMeta: char component2()
+com.echipco.vuikey.ui.MainActivity: android.graphics.drawable.GradientDrawable roundedRect(java.lang.String,int,java.lang.String)
+com.echipco.vuikey.engine.VuiKeyConfig: boolean getEnabled()
+com.echipco.vuikey.engine.VowelMeta: com.echipco.vuikey.engine.Tone getTone()
+com.echipco.vuikey.engine.VuiKeyEngine: java.util.Set access$getValidInitials$cp()
+com.echipco.vuikey.engine.VuiKeyConfig: java.util.Map component8()
+com.echipco.vuikey.engine.VuiKeyConfig: com.echipco.vuikey.engine.InputMode component2()
+com.echipco.vuikey.engine.VuiKeyEngine$Companion: kotlin.Pair computeMinimalDiff(java.util.List,java.util.List)
+com.echipco.vuikey.ime.VuiKeyInputMethodService: void setupSpacebarWithTrackpad(android.widget.Button)
+com.echipco.vuikey.engine.VuiKeyEngine$Companion: int access$findToneTargetIndex(com.echipco.vuikey.engine.VuiKeyEngine$Companion,com.echipco.vuikey.engine.DecomposedSyllable,boolean)
+com.echipco.vuikey.engine.VuiKeyConfig: boolean component3()
+com.echipco.vuikey.engine.VuiKeyEngine: VuiKeyEngine()
+com.echipco.vuikey.ui.MainActivity: android.widget.CheckBox createToggle(java.lang.String,boolean,kotlin.jvm.functions.Function1)
+com.echipco.vuikey.ime.VuiKeyInputMethodService: android.view.View createKeyView(java.lang.String)
+com.echipco.vuikey.engine.VuiKeyAction: java.lang.String component3()
+com.echipco.vuikey.engine.VuiKeyAction: int component2()
+com.echipco.vuikey.engine.VuiKeyAction: com.echipco.vuikey.engine.VuiKeyAction copy(boolean,int,java.lang.String)
+com.echipco.vuikey.engine.InputMode: com.echipco.vuikey.engine.InputMode valueOf(java.lang.String)
+com.echipco.vuikey.engine.DecomposedSyllable: int getVowelStart()
+com.echipco.vuikey.engine.VuiKeyEngine$Companion: java.util.List access$rebalanceTone(com.echipco.vuikey.engine.VuiKeyEngine$Companion,java.util.List,boolean)
+com.echipco.vuikey.engine.DecomposedSyllable: java.util.List component1()
+com.echipco.vuikey.engine.VuiKeyAction: boolean component1()
+com.echipco.vuikey.engine.VowelMeta: int hashCode()
+com.echipco.vuikey.engine.VuiKeyEngine$Companion: char access$applyToneToBase(com.echipco.vuikey.engine.VuiKeyEngine$Companion,char,com.echipco.vuikey.engine.Tone)
+com.echipco.vuikey.engine.VuiKeyConfig: void setMode(com.echipco.vuikey.engine.InputMode)
+com.echipco.vuikey.engine.VuiKeyConfig: com.echipco.vuikey.engine.VuiKeyConfig copy(boolean,com.echipco.vuikey.engine.InputMode,boolean,boolean,boolean,boolean,boolean,java.util.Map)
+com.echipco.vuikey.engine.VuiKeyConfig: boolean getHapticFeedback()
+com.echipco.vuikey.engine.VuiKeyEngine$Companion: char changeVowelShape(char,char)
+com.echipco.vuikey.engine.VuiKeyEngine: java.util.Set access$getValidFinals$cp()
+com.echipco.vuikey.ime.VuiKeyInputMethodService: android.graphics.drawable.GradientDrawable roundedRect(java.lang.String,int,java.lang.String)
+com.echipco.vuikey.ui.MainActivity$onCreate$settingsCard$1$2: void invoke(boolean)
+com.echipco.vuikey.engine.VuiKeyConfig: void setEnabled(boolean)
+com.echipco.vuikey.engine.VuiKeyEngine$Companion: java.lang.String access$lowerBaseString(com.echipco.vuikey.engine.VuiKeyEngine$Companion,java.util.List)
+com.echipco.vuikey.engine.VowelMeta: java.lang.String toString()
+com.echipco.vuikey.engine.VuiKeyEngine$Companion: java.util.List rebalanceTone(java.util.List,boolean)
+com.echipco.vuikey.ui.MainActivity: android.view.WindowInsets onCreate$lambda$1$lambda$0(android.view.View,android.view.WindowInsets)
+com.echipco.vuikey.engine.VuiKeyEngine: VuiKeyEngine(com.echipco.vuikey.engine.VuiKeyConfig)
+com.echipco.vuikey.engine.VuiKeyConfig: java.lang.String toString()
+com.echipco.vuikey.ime.VuiKeyInputMethodService$setupBackspaceRepeat$repeatRunnable$1: VuiKeyInputMethodService$setupBackspaceRepeat$repeatRunnable$1(com.echipco.vuikey.ime.VuiKeyInputMethodService)
+com.echipco.vuikey.engine.VowelMeta: VowelMeta(char,char,com.echipco.vuikey.engine.Tone,boolean)
+com.echipco.vuikey.engine.VuiKeyEngine$Companion$checkAutoRestoreEnglish$rawLower$1: java.lang.CharSequence invoke(char)
+com.echipco.vuikey.engine.VuiKeyPreferences: com.echipco.vuikey.engine.VuiKeyConfig load(android.content.Context)
+com.echipco.vuikey.engine.VuiKeyEngine$Companion: java.lang.String access$lowerASCIIString(com.echipco.vuikey.engine.VuiKeyEngine$Companion,java.util.List)
+com.echipco.vuikey.ime.VuiKeyInputMethodService: VuiKeyInputMethodService()
+com.echipco.vuikey.engine.VuiKeyConfig: VuiKeyConfig(boolean,com.echipco.vuikey.engine.InputMode,boolean,boolean,boolean,boolean,boolean,java.util.Map,int,kotlin.jvm.internal.DefaultConstructorMarker)
+com.echipco.vuikey.engine.VuiKeyEngine: com.echipco.vuikey.engine.VuiKeyAction checkMacroOnSpace()
+com.echipco.vuikey.engine.VuiKeyConfig: com.echipco.vuikey.engine.InputMode getMode()
+com.echipco.vuikey.engine.VuiKeyEngine: java.util.Set access$getInvalidTwoCharStarts$cp()
+com.echipco.vuikey.engine.VuiKeyEngine: kotlin.Triple tryTransform(java.util.List,char)
+com.echipco.vuikey.engine.VuiKeyEngine$Companion: boolean access$isModifierForSyllable(com.echipco.vuikey.engine.VuiKeyEngine$Companion,com.echipco.vuikey.engine.DecomposedSyllable,char,com.echipco.vuikey.engine.InputMode)
+com.echipco.vuikey.engine.VuiKeyEngine$Companion: boolean hasVietnameseMarkOrTone(java.util.List)
+com.echipco.vuikey.engine.VuiKeyEngine$Companion: com.echipco.vuikey.engine.DecomposedSyllable decompose(java.util.List)
+com.echipco.vuikey.engine.VuiKeyEngine$Companion: boolean access$checkAutoRestoreEnglish(com.echipco.vuikey.engine.VuiKeyEngine$Companion,java.util.List,java.util.List)
+com.echipco.vuikey.ui.MainActivity: void onCreate$lambda$12$lambda$11$lambda$10(com.echipco.vuikey.ui.MainActivity,android.view.View)
+com.echipco.vuikey.ui.MainActivity$onCreate$settingsCard$1$2: MainActivity$onCreate$settingsCard$1$2(com.echipco.vuikey.ui.MainActivity)
+com.echipco.vuikey.engine.VuiKeyEngine$Companion: boolean violatesOrthographicInitialVowel(java.lang.String,char)
+com.echipco.vuikey.engine.VuiKeyAction: int getBackspaces()
+com.echipco.vuikey.engine.DecomposedSyllable: java.lang.String toString()
+com.echipco.vuikey.ime.VuiKeyInputMethodService: void handleVirtualKeyTap(java.lang.String)
+com.echipco.vuikey.engine.VuiKeyConfig: boolean component7()
+com.echipco.vuikey.engine.VuiKeyAction: VuiKeyAction(boolean,int,java.lang.String,int,kotlin.jvm.internal.DefaultConstructorMarker)
+com.echipco.vuikey.engine.VuiKeyConfig: void setSyllableSplit(boolean)
+com.echipco.vuikey.engine.VuiKeyEngine$Companion: com.echipco.vuikey.engine.DecomposedSyllable access$decompose(com.echipco.vuikey.engine.VuiKeyEngine$Companion,java.util.List)
+com.echipco.vuikey.engine.VuiKeyEngine: void handleDelete()
+com.echipco.vuikey.engine.VuiKeyConfig: boolean getModernToneStyle()
+com.echipco.vuikey.ime.VuiKeyInputMethodService: void updateTopBar()
+com.echipco.vuikey.engine.VowelMeta: boolean component4()
+com.echipco.vuikey.engine.VuiKeyConfig: void setHapticFeedback(boolean)
+com.echipco.vuikey.ui.MainActivity$onCreate$settingsCard$1$4: void invoke(boolean)
+com.echipco.vuikey.engine.VuiKeyEngine: java.util.Map access$getVowelTable$cp()
+com.echipco.vuikey.ime.VuiKeyInputMethodService: void onCreateInputView$lambda$3$lambda$2(com.echipco.vuikey.ime.VuiKeyInputMethodService,android.view.View)
+com.echipco.vuikey.engine.VowelMeta: com.echipco.vuikey.engine.Tone component3()
+com.echipco.vuikey.engine.VuiKeyEngine: VuiKeyEngine(com.echipco.vuikey.engine.VuiKeyConfig,int,kotlin.jvm.internal.DefaultConstructorMarker)
+com.echipco.vuikey.engine.VuiKeyEngine: java.lang.String getCurrentSyllable()
+com.echipco.vuikey.engine.Tone$Companion: Tone$Companion()
+com.echipco.vuikey.engine.VuiKeyEngine: com.echipco.vuikey.engine.VuiKeyAction processKey(char)
+kotlin.jvm.internal.Lambda: int getArity()
+com.echipco.vuikey.engine.VuiKeyConfig: VuiKeyConfig(boolean,com.echipco.vuikey.engine.InputMode,boolean,boolean,boolean,boolean,boolean,java.util.Map)
+com.echipco.vuikey.engine.VuiKeyConfig: boolean component5()
+com.echipco.vuikey.engine.VuiKeyConfig: int hashCode()
+kotlin.collections.AbstractList: AbstractList()
+com.echipco.vuikey.ime.VuiKeyInputMethodService: void createKeyView$lambda$17(com.echipco.vuikey.ime.VuiKeyInputMethodService,java.lang.String,android.view.View)
+com.echipco.vuikey.engine.DecomposedSyllable: int component4()
+com.echipco.vuikey.ime.VuiKeyInputMethodService: void onCreateInputView$lambda$10$lambda$9(com.echipco.vuikey.ime.VuiKeyInputMethodService,android.view.View)
+com.echipco.vuikey.ui.MainActivity: void onCreate$lambda$12$lambda$8$lambda$7(com.echipco.vuikey.ui.MainActivity,android.view.View)
+com.echipco.vuikey.engine.VuiKeyEngine: void reset()
+com.echipco.vuikey.ime.VuiKeyInputMethodService: void rebuildKeyboardRows()
+com.echipco.vuikey.ime.VuiKeyInputMethodService$setupBackspaceRepeat$repeatRunnable$1: void run()
+com.echipco.vuikey.engine.VuiKeyEngine$Companion: boolean isEnglishOnlyPrefix(java.util.List,char)
+com.echipco.vuikey.engine.VuiKeyConfig: void setSmartEnglish(boolean)
+com.echipco.vuikey.engine.Tone: int getIndex()
+com.echipco.vuikey.R$mipmap: R$mipmap()
+com.echipco.vuikey.engine.InputMode: InputMode(java.lang.String,int,int,java.lang.String)
+com.echipco.vuikey.engine.Tone: com.echipco.vuikey.engine.Tone valueOf(java.lang.String)
+com.echipco.vuikey.engine.VuiKeyEngine$Companion$checkAutoRestoreEnglish$rawLower$1: java.lang.Object invoke(java.lang.Object)
+com.echipco.vuikey.engine.VuiKeyEngine$isValidVietnameseSyllableForReedit$rawLower$1: java.lang.Object invoke(java.lang.Object)
+com.echipco.vuikey.engine.VuiKeyEngine: java.util.Set access$getCommonEnglishTechWords$cp()
+com.echipco.vuikey.engine.VowelMeta: char getAscii()
+com.echipco.vuikey.engine.VuiKeyEngine$Companion: boolean access$isEnglishOnlyPrefix(com.echipco.vuikey.engine.VuiKeyEngine$Companion,java.util.List,char)
+com.echipco.vuikey.engine.VowelMeta: boolean getUpper()
+com.echipco.vuikey.engine.VuiKeyAction: VuiKeyAction(boolean,int,java.lang.String)
+com.echipco.vuikey.engine.VuiKeyConfig: java.util.Map getMacros()
+com.echipco.vuikey.engine.Tone: kotlin.enums.EnumEntries getEntries()
+com.echipco.vuikey.engine.VuiKeyEngine$Companion: boolean access$isVietnameseVowel(com.echipco.vuikey.engine.VuiKeyEngine$Companion,char)
