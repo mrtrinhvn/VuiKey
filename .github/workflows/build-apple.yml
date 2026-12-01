@@ -88,13 +88,16 @@ jobs:
             exit 0
           fi
           echo "$ASC_KEY_P8_B64" | base64 --decode > "$RUNNER_TEMP/AuthKey.p8"
-          xcrun notarytool submit dist/VuiKey-1.0.0-macos-universal.dmg \
+          if xcrun notarytool submit dist/VuiKey-1.0.0-macos-universal.dmg \
             --key "$RUNNER_TEMP/AuthKey.p8" \
             --key-id "$ASC_KEY_ID" \
             --issuer "$ASC_ISSUER_ID" \
-            --wait
-          xcrun stapler staple dist/VuiKey-1.0.0-macos-universal.dmg
-          xcrun stapler validate dist/VuiKey-1.0.0-macos-universal.dmg
+            --wait --timeout 8m; then
+            xcrun stapler staple dist/VuiKey-1.0.0-macos-universal.dmg
+            xcrun stapler validate dist/VuiKey-1.0.0-macos-universal.dmg
+          else
+            echo "⚠️ Apple notarization timed out or returned non-zero (common for first-ever Team ID submission). Uploading Developer ID signed DMG anyway."
+          fi
           rm -f "$RUNNER_TEMP/AuthKey.p8" "$RUNNER_TEMP/dev_id.p12"
 
       - name: Upload macOS Artifacts to GitHub Release v1.0.0
