@@ -64,8 +64,14 @@ if [[ "$(uname -s)" == "Darwin" ]]; then
 </plist>
 EOF
 
-    # Ad-hoc code sign the app bundle
-    codesign --force --deep --sign - "$APP_DIR"
+    # Code sign the app bundle (Developer ID with hardened runtime if provided, else ad-hoc)
+    if [[ -n "${APPLE_SIGN_IDENTITY:-}" ]]; then
+        echo "➔ Signing VuiKey.app with: $APPLE_SIGN_IDENTITY"
+        codesign --force --deep --options runtime --timestamp --sign "$APPLE_SIGN_IDENTITY" "$APP_DIR"
+        codesign --verify --deep --strict --verbose=2 "$APP_DIR"
+    else
+        codesign --force --deep --sign - "$APP_DIR"
+    fi
 
     # Create .zip archive (preserving macOS bundle metadata)
     (cd "$ROOT_DIR/dist" && ditto -c -k --sequesterRsrc --keepParent "VuiKey.app" "VuiKey-1.0.0-macos-universal.zip")
@@ -77,6 +83,9 @@ EOF
     cp -R "$APP_DIR" "$DMG_STAGE/"
     ln -s /Applications "$DMG_STAGE/Applications"
     hdiutil create -volname "VuiKey" -srcfolder "$DMG_STAGE" -ov -format UDZO "$ROOT_DIR/dist/VuiKey-1.0.0-macos-universal.dmg"
+    if [[ -n "${APPLE_SIGN_IDENTITY:-}" ]]; then
+        codesign --force --timestamp --sign "$APPLE_SIGN_IDENTITY" "$ROOT_DIR/dist/VuiKey-1.0.0-macos-universal.dmg"
+    fi
 
     echo "✅ Built macOS Universal App:"
     echo "   • dist/VuiKey.app"
