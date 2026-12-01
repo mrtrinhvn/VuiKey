@@ -1,8 +1,0 @@
-com.echipco.vuikey:string/subtype_en = 0x7f030002
-com.echipco.vuikey:string/ime_name = 0x7f030001
-com.echipco.vuikey:string/app_name = 0x7f030000
-com.echipco.vuikey:string/subtype_vi = 0x7f030003
-com.echipco.vuikey:mipmap/ic_launcher = 0x7f020000
-com.echipco.vuikey:drawable/ic_launcher_foreground = 0x7f010001
-com.echipco.vuikey:xml/method = 0x7f040000
-com.echipco.vuikey:drawable/ic_launcher_background = 0x7f010000
