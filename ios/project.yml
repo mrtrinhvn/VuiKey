@@ -1,0 +1,50 @@
+name: VuiKey
+options:
+  bundleIdPrefix: com.echipco
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  VuiKey:
+    type: application
+    platform: iOS
+    sources:
+      - path: Shared
+      - path: AppSources
+      - path: Assets.xcassets
+    dependencies:
+      - target: VuiKeyKeyboard
+        embed: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.echipco.vuikey
+        MARKETING_VERSION: "1.0.3"
+        CURRENT_PROJECT_VERSION: "103"
+        DEVELOPMENT_TEAM: 4Z5QMNAN23
+        INFOPLIST_FILE: AppInfo.plist
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "Apple Distribution"
+        PROVISIONING_PROFILE_SPECIFIER: "eChip VuiKey AppStore"
+        SWIFT_VERSION: "5.0"
+
+  VuiKeyKeyboard:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Shared
+      - path: KeyboardSources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.echipco.vuikey.keyboard
+        MARKETING_VERSION: "1.0.3"
+        CURRENT_PROJECT_VERSION: "103"
+        DEVELOPMENT_TEAM: 4Z5QMNAN23
+        INFOPLIST_FILE: KeyboardInfo.plist
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "Apple Distribution"
+        PROVISIONING_PROFILE_SPECIFIER: "eChip VuiKey Keyboard AppStore"
+        SWIFT_VERSION: "5.0"
+        SKIP_INSTALL: YES
