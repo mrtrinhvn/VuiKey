@@ -44,7 +44,7 @@ final class VuiKeyEngineTests: XCTestCase {
     }
 
     func testSlidingSyllableWindowConcatenatedWithTones() {
-        let eng = VuiKeyEngine()
+        let eng = VuiKeyEngine(config: VuiKeyConfig(syllableSplit: true))
         let input = "nhacjdiujdangfnhacjtieengschoitai"
         let got = simulateEditor(eng, input)
         let want = "nhạcdịudàngnhạctiếngchoitai"

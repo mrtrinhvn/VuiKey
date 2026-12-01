@@ -34,7 +34,7 @@ if [[ -z "${ANDROID_HOME:-}" && -d "$HOME/.local/android-sdk" ]]; then
 fi
 
 if command -v gradle >/dev/null 2>&1; then
-    GRADLE_BIN="gradle"
+    GRADLE_BIN="$(command -v gradle)"
 else
     GRADLE_BIN="$(find "$HOME/.gradle/wrapper/dists" -type f -path "*/bin/gradle" 2>/dev/null | sort -V | tail -n 1 || true)"
 fi
