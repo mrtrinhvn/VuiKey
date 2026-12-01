@@ -55,7 +55,7 @@ class VuiKeyEngineTest {
 
     @Test
     fun testSlidingSyllableWindowConcatenatedWithTones() {
-        val eng = VuiKeyEngine()
+        val eng = VuiKeyEngine(VuiKeyConfig(syllableSplit = true))
         val input = "nhacjdiujdangfnhacjtieengschoitai"
         val got = simulateEditor(eng, input)
         assertEquals("nhạcdịudàngnhạctiếngchoitai", got)
@@ -105,7 +105,16 @@ class VuiKeyEngineTest {
             "Vieetj Nam" to "Việt Nam",
             "VIEETJ NAM" to "VIỆT NAM",
             "DDuwowngf" to "Đường",
-            "DDUWOWNGF" to "ĐƯỜNG"
+            "DDUWOWNGF" to "ĐƯỜNG",
+            "gias" to "giá",
+            "gisa" to "giá",
+            "giaf" to "già",
+            "gifa" to "già",
+            "Thuowr xuwa" to "Thuở xưa",
+            "thuorw" to "thuở",
+            "thuwor" to "thuở",
+            "thuwowr" to "thuở",
+            "huow tay" to "huơ tay"
         )
 
         for ((input, want) in cases) {
@@ -126,6 +135,43 @@ class VuiKeyEngineTest {
             "class" to "class",
             "linux" to "linux",
             "test" to "test",
+            "inter" to "inter",
+            "internet" to "internet",
+            "interface" to "interface",
+            "mmopot" to "mmopot",
+            "mopot" to "mopot",
+            "download" to "download",
+            "downloads" to "downloads",
+            "google" to "google",
+            "server" to "server",
+            "service" to "service",
+            "before" to "before",
+            "however" to "however",
+            "coworker" to "coworker",
+            "cursor" to "cursor",
+            "robot" to "robot",
+            "select" to "select",
+            "reset" to "reset",
+            "data" to "data",
+            "photo" to "photo",
+            "year" to "year",
+            "house" to "house",
+            "center" to "center",
+            "city" to "city",
+            "general" to "general",
+            "hardware" to "hardware",
+            "software" to "software",
+            "markdown" to "markdown",
+            "dashboard" to "dashboard",
+            "bookmark" to "bookmark",
+            "desktop" to "desktop",
+            "dark" to "dark",
+            "task" to "task",
+            "push" to "push",
+            "cool" to "cool",
+            "book" to "book",
+            "good" to "good",
+            "need" to "need",
             "ddda" to "dda",
             "tooi" to "tôi",
             "toooi" to "tooi"
@@ -135,5 +181,31 @@ class VuiKeyEngineTest {
             val got = simulateEditor(eng, input)
             assertEquals("Failed for input: $input", want, got)
         }
+    }
+
+    @Test
+    fun testTryModifySurroundingWord() {
+        val eng = VuiKeyEngine()
+        fun applyAtCursor(before: String, keys: String): String {
+            eng.reset()
+            val screen = StringBuilder(before)
+            for (ch in keys) {
+                val act = eng.tryModifySurroundingWord(screen.toString(), ch)
+                if (act != null && act.swallow) {
+                    screen.delete(screen.length - act.backspaces, screen.length)
+                    screen.append(act.commitText)
+                } else {
+                    screen.append(ch)
+                }
+            }
+            return screen.toString()
+        }
+
+        assertEquals("Xin chào tối", applyAtCursor("Xin chào tôi", "s"))
+        assertEquals("Xin chào tồi", applyAtCursor("Xin chào tối", "f"))
+        assertEquals("Xin chào tôi", applyAtCursor("Xin chào tối", "z"))
+        assertEquals("Xin chào toi", applyAtCursor("Xin chào tối", "zz"))
+        assertEquals("giá", applyAtCursor("gí", "a"))
+        assertEquals("run tests", applyAtCursor("run test", "s"))
     }
 }
