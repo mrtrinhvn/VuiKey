@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "mode": "direct",
+  "tiers": {
+    "cheap": { "provider": null, "model": null, "reasoning_effort": null },
+    "standard": { "provider": null, "model": null, "reasoning_effort": null },
+    "strong": { "provider": null, "model": null, "reasoning_effort": null }
+  },
+  "thresholds": {
+    "minimum_confidence": 0.72,
+    "minimum_samples": 20,
+    "downgrade_pass_rate": 0.95,
+    "consecutive_passes": 8,
+    "window_size": 40
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "v": "3.1.0",
+  "skills": [
+    {
+      "n": "ag-kit-core",
+      "d": "Apply reasoning and safety guardrails to consequential work. Use when scope, context, ripple effects, or evidence need control. Do not use to replace domain skills or burden simple tasks.",
+      "p": "P2"
+    },
+    {
+      "n": "context-planner",
+      "d": "Build bounded project-aware prompts with an optional lower-cost planner and evidence-gated escalation. Use when project history affects a task; do not use when current source alone is sufficient.",
+      "p": "P2"
+    },
+    {
+      "n": "knowledge-management",
+      "d": "Maintain project knowledge about architecture, integrations, constraints, and operations. Use when verified facts become reusable or stale; do not use to store secrets or transient notes.",
+      "p": "P2"
+    },
+    {
+      "n": "verify-changes",
+      "d": "Prove code or config changes with execution and evidence. Use after implementation, refactoring, or fixes; do not use inspection alone or run unapproved production checks.",
+      "p": "P2"
+    }
+  ],
+  "agents": []
+}

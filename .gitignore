@@ -7,3 +7,20 @@
 
 android/.gradle/
 android/app/build/
+
+# BEGIN AG-KIT MANAGED BLOCK
+.agent/cache/
+.agent/memory/
+.agent/brain/
+.agent/generated/
+.agent/backup/
+.agent/migrations/
+.ag-kit/
+.codex/config.toml
+.codex/hooks.json
+.agents/mcp_config.json
+.agents/.system_generated/
+# END AG-KIT MANAGED BLOCK
+
+android/build/
+bin/

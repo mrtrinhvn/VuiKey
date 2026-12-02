@@ -1,0 +1,10 @@
+#!/bin/bash
+# post-commit hook — Auto-rebuild project brain silently after every commit
+# Install: cp .agent/scripts/_post-commit-hook .git/hooks/post-commit && chmod +x .git/hooks/post-commit
+# Uses ag-kit CLI (JS-native) if available, falls back to Python brain_builder
+if command -v ag-kit &> /dev/null; then
+    ag-kit brain > /dev/null 2>&1 &
+elif [ -f "$(git rev-parse --show-toplevel)/.agent/scripts/brain_builder.py" ]; then
+    python3 "$(git rev-parse --show-toplevel)/.agent/scripts/brain_builder.py" --quick > /dev/null 2>&1 &
+fi
+exit 0

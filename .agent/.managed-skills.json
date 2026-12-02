@@ -1,0 +1,9 @@
+{
+  "version": "3.1.0",
+  "skills": {
+    "ag-kit-core": "076e84c7215b80f05e42ca6fb8760a6d1006a8cd9af87a507a309e1361d5fff0",
+    "context-planner": "86915f6383d758313ce1d1f85120d5f564dd802aca69745a2766135ec3e8db7d",
+    "knowledge-management": "bc4d40762749c7149eff24a3caaab0e39198313d26db50dfbf72b572da545586",
+    "verify-changes": "f96a009130371760ee1ca46dc516ab9d1e2ea09f8c5ecd949f876986e2ada027"
+  }
+}

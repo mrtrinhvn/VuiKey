@@ -22,3 +22,15 @@
    ./scripts/install-linux.sh
    ./scripts/build-release.sh
    ```
+
+<!-- ECHIP_ECOSYSTEM_GOVERNANCE -->
+## Hệ Sinh Thái eChip & Remote Config (Đọc bắt buộc trước khi làm tính năng/UI)
+
+- **Tài liệu chuẩn hệ sinh thái:** Xem đầy đủ tại [`ECHIP_ECOSYSTEM.md`](./ECHIP_ECOSYSTEM.md).
+- **Vai trò của dự án này:** Ứng Dụng Xây Dựng Uy Tín Thương Hiệu (**VuiKey 0.0ms** — 100% Ngoại Tuyến).
+- **Remote Config kiểu Shopee:** `https://echipco.com/ecosystem/config.json` (SDK dùng chung: `https://echipco.com/ecosystem/echip-sdk.js`).
+- **Quy tắc riêng cho dự án này:**
+- Bundle ID: `com.echipco.vuikey` + `com.echipco.vuikey.keyboard` (iOS) / `com.echipco.vuikey` (Android).
+- **Nguyên tắc bất di bất dịch:** Giữ `RequestsOpenAccess = false`, 100% ngoại tuyến, **KHÔNG gắn AdMob / tracking / Remote Config mạng** trong Keyboard Extension để giữ trọn vẹn niềm tin bảo mật tuyệt đối.
+- Chỉ đặt mục giới thiệu nhẹ sản phẩm khác của `ECHIP COMPANY LIMITED` trong trang Giới thiệu / Quyền riêng tư của container app.
+<!-- ECHIP_ECOSYSTEM_GOVERNANCE -->
