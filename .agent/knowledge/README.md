@@ -11,12 +11,15 @@ Keep durable project knowledge small, inspectable, and subordinate to the curren
 
 Do not move information between these planes automatically. In particular, do not treat transcripts, tool output, or a generated summary as durable project truth.
 
-## Write Durable Records (Lane-Based Snapshots)
+## Write Durable Records (Active Delivery Policy + Lane Snapshots)
 
-Create or update a knowledge record only when a verified fact will matter again. Organize operational state into independent **lanes** (for example `ios-testflight.md`, `android-release.md`, `backend-vps.md`) routed from `.agent/knowledge/knowledge_index.md`, instead of writing an endless chronological project diary.
+Create or update a knowledge record only when a verified fact will matter again. Keep cross-thread operational continuity in two concise places instead of writing an endless chronological project diary:
+
+1. **Active Stage & Delivery Policy (top of `.agent/knowledge/knowledge_index.md`)**: 3 bullets stating **Current Delivery Flow** (what happens after code changes now, e.g., Google Play Testing AAB + App Store TestFlight IPA), **Superseded Flows** (retired habits from earlier threads such as auto-uploading web APKs), and **Next Horizon** (what the project should prioritize next). Overwrite in place whenever the workflow shifts.
+2. **Independent Operational Lanes (`.agent/knowledge/<lane>.md`, e.g., `ios-testflight.md`, `android-release.md`, `backend-vps.md`)** routed from `knowledge_index.md`.
 
 Keep each `<lane>.md` file concise (< 100 lines):
-- **Current State Snapshot**: active Bundle IDs, versions/build numbers, endpoints, ports, non-secret service topology, and invariants. Overwrite superseded state in place.
+- **Current State Snapshot**: active Bundle IDs, versions/build numbers, release commands, endpoints, ports, non-secret service topology, superseded practices, and invariants. Overwrite superseded state in place.
 - **Recent Changes**: keep at most the 5 most recent verified operational milestones, pruning older entries that Git history already captures.
 
 Recommended metadata when freshness or scope matters:

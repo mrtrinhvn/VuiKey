@@ -42,10 +42,12 @@ Prefer updating an existing document over creating overlapping notes. Keep modul
 
 ## Lane-Based Operational Snapshots
 
-Organize operational project state into independent lane files under `.agent/knowledge/<lane>.md` (for example `ios-testflight.md`, `android-release.md`, `backend-vps.md`) indexed in `.agent/knowledge/knowledge_index.md`:
+Maintain cross-thread operational state without reading old chat threads by combining `.agent/knowledge/knowledge_index.md` with independent lane files under `.agent/knowledge/<lane>.md` (for example `ios-testflight.md`, `android-release.md`, `backend-vps.md`):
 
-- Keep each `<lane>.md` under 100 lines with a **Current State Snapshot** section (overwrite superseded versions, Bundle IDs, ports, or service state in place) and at most 5 **Recent Changes** bullets.
-- Update only the lane affected by a consequential build, release, or infrastructure mutation so parallel threads never pollute unrelated lanes.
+- Keep a concise **Active Stage & Delivery Policy** section at the top of `.agent/knowledge/knowledge_index.md` recording **Current Delivery Flow** (for example commit only, direct web APK, or Google Play Testing AAB + App Store TestFlight IPA), **Superseded Flows** from earlier threads, and **Next Horizon**; overwrite it in place whenever the project's delivery pipeline or stage shifts.
+- Keep each `<lane>.md` under 100 lines with a **Current State Snapshot** section (overwrite superseded versions, Bundle IDs, release commands, ports, or service state in place), optional **Next Actions**, and at most 5 **Recent Changes** bullets.
+- Declare key config or release files under YAML frontmatter `sources:` in `<lane>.md` so Git drift checks flag stale snapshots automatically.
+- Update only `.agent/knowledge/knowledge_index.md` and the lane affected by a consequential build, release, channel migration, or infrastructure mutation so parallel threads never pollute unrelated lanes.
 - Record non-obvious architectural rationale in `.agent/decisions/` only when trade-offs cannot be inferred from source code.
 
 ## Memory Tiers

@@ -1,6 +1,13 @@
-# Curated Knowledge Routes
+# Curated Knowledge & Active Delivery Policy
 
-Open ONLY the lane relevant to the active task, and update the affected lane (< 100 lines) after consequential builds or releases.
+Open ONLY the lane relevant to the active task, and overwrite both **Active Stage & Delivery Policy** (when workflow shifts) and the affected `<lane>.md` snapshot (< 100 lines) after consequential builds or releases.
+
+## Active Stage & Delivery Policy
+- **Current Delivery Flow:** Engine changes require `go test -v ./internal/engine`, syncing `apple/iOSApp/Shared/VuiKeyEngine.swift`, building desktop packages (`./scripts/build-release.sh`), and pushing iOS releases (`CFBundleVersion > 103`) via `.github/workflows/build-ios-appstore.yml` to **App Store TestFlight** (`RequestsOpenAccess = false` invariant).
+- **Superseded Flows:** Building iOS from the separate orphan branch `origin/ios-appstore` is retired; `apple/iOSApp/` on `main` is canonical.
+- **Next Horizon:** Complete TestFlight verification of `v1.0.3 (Build 103+)` and prepare Google Play (`com.echipco.vuikey`) Android parity.
+
+## Lane Routes
 
 | Lane / Topic | When to open & update | File |
 |---|---|---|

@@ -22,8 +22,8 @@ Do not read every skill, force a persona, or route work solely from a keyword.
 ## Project Knowledge
 
 - Current source is authoritative for present behavior.
-- Curated knowledge under `.agent/knowledge/` records intent, constraints, decisions, and lane-isolated operational snapshots (`<lane>.md` < 100 lines, routed via `.agent/knowledge/knowledge_index.md`).
-- Update the affected `<lane>.md` snapshot after consequential builds, releases, Bundle ID changes, or infrastructure mutations.
+- Curated knowledge under `.agent/knowledge/` records intent, constraints, decisions, the project's **Active Stage & Delivery Policy** at the top of `.agent/knowledge/knowledge_index.md`, and lane-isolated operational snapshots (`<lane>.md` < 100 lines).
+- Overwrite the affected `<lane>.md` snapshot and `Active Stage & Delivery Policy` in `knowledge_index.md` after consequential builds, releases, store-channel transitions, Bundle ID changes, or infrastructure mutations (marking superseded flows explicitly).
 - Checkpoints under `.agent/checkpoints/` are explicit continuation aids, not automatic startup state.
 - Generated indexes under `.agent/generated/` or `.agent/brain/` are rebuildable and non-canonical.
 - Never store secrets, environment values, raw transcripts, or unverified guesses as durable knowledge.
