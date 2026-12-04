@@ -48,6 +48,7 @@ Maintain cross-thread operational state without reading old chat threads by comb
 - Keep each `<lane>.md` under 100 lines with a **Current State Snapshot** section (overwrite superseded versions, Bundle IDs, release commands, ports, or service state in place), optional **Next Actions**, and at most 5 **Recent Changes** bullets.
 - Declare key config or release files under YAML frontmatter `sources:` in `<lane>.md` so Git drift checks flag stale snapshots automatically.
 - Update only `.agent/knowledge/knowledge_index.md` and the lane affected by a consequential build, release, channel migration, or infrastructure mutation so parallel threads never pollute unrelated lanes.
+- When working inside a federated parent workspace (`.ag-workspace/workspace.json`), AG-Kit automatically discovers sibling `peers`, ecosystem `hub` catalogs, and cross-project solved patterns read-only; override automatic links only when needed with frontmatter `peers: [...]`, `exclude_peers: [...]`, or `role: hub` in `knowledge_index.md`, and register reusable technical breakthroughs with `ag-kit federation add-pattern`.
 - Record non-obvious architectural rationale in `.agent/decisions/` only when trade-offs cannot be inferred from source code.
 
 ## Memory Tiers

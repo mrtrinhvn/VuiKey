@@ -8,7 +8,7 @@ Apply this rule to consequential work in an existing project. Keep simple explan
 2. Inspect the current worktree and preserve changes you did not make.
 3. Call `ag_kit_intake`, use the intake embedded in `ag_kit_plan`, or use `ag-kit plan "<request>" --refresh --json` when MCP is unavailable.
 4. Open the applicable returned sources, including `.agent/knowledge/knowledge_index.md` (**Active Stage & Delivery Policy** plus the 1-2 matching `<lane>.md` snapshots) when present. Paths are discovery metadata, not evidence that their contents were read.
-5. Reconcile the request and the project's active delivery flow (versus superseded earlier-thread flows) with current code, callers, configuration, tests, schemas, documentation, and authorized read-only runtime data.
+5. Reconcile the request and the project's active delivery flow (versus superseded earlier-thread flows) with current code, callers, configuration, tests, schemas, documentation, read-only federated sibling contracts (when `intake.federation` reports linked peers, a hub catalog, or solved cross-project patterns), and authorized read-only runtime data.
 6. Record unresolved facts that can change the implementation or blast radius. Do not fill them with assumptions.
 
 Planner failure does not waive this intake. Use the deterministic checks returned by the fallback.
