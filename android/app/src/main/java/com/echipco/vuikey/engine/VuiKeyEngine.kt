@@ -473,17 +473,21 @@ class VuiKeyEngine(var config: VuiKeyConfig = VuiKeyConfig()) {
                     val meta = runeToMeta[syl[i]] ?: continue
                     if (lc != '6' && meta.ascii != lc) continue
                     when (meta.base.lowercaseChar()) {
-                        'a' -> {
-                            syl[i] = changeVowelShape(syl[i], 'â')
-                            return Triple(rebalanceTone(syl, config.modernToneStyle), true, false)
-                        }
-                        'e' -> {
-                            syl[i] = changeVowelShape(syl[i], 'ê')
-                            return Triple(rebalanceTone(syl, config.modernToneStyle), true, false)
-                        }
-                        'o' -> {
-                            syl[i] = changeVowelShape(syl[i], 'ô')
-                            return Triple(rebalanceTone(syl, config.modernToneStyle), true, false)
+                        'a', 'e', 'o' -> {
+                            val newBase = when (meta.base.lowercaseChar()) {
+                                'a' -> 'â'
+                                'e' -> 'ê'
+                                else -> 'ô'
+                            }
+                            val cand = ArrayList(syl)
+                            cand[i] = changeVowelShape(cand[i], newBase)
+                            if (dec.vowels.size >= 2) {
+                                val cDec = decompose(cand)
+                                if (!validBaseVowelClusters.contains(lowerBaseString(cDec.vowels))) {
+                                    continue
+                                }
+                            }
+                            return Triple(rebalanceTone(cand, config.modernToneStyle), true, false)
                         }
                         'â', 'ê', 'ô' -> {
                             syl[i] = changeVowelShape(syl[i], meta.ascii)

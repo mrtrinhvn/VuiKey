@@ -167,6 +167,20 @@ func TestComprehensiveVietnameseTypingOrders(t *testing.T) {
 		{"thuwowr", "thuở"},
 		{"Thuowr xuwa", "Thuở xưa"},
 		{"huow tay", "huơ tay"},
+		// Triphthongs with repeated outer vowels (oeo, oao): ngoẹo, ngoèo, ngoéo, khoèo, oèo, xoèo, ngoào, ngoáo, ngoạo, loào
+		{"ngoeoj", "ngoẹo"},
+		{"ngoejo", "ngoẹo"},
+		{"ngoeof", "ngoèo"},
+		{"ngoeos", "ngoéo"},
+		{"khoeof", "khoèo"},
+		{"oeof", "oèo"},
+		{"xoeof", "xoèo"},
+		{"ngoaof", "ngoào"},
+		{"ngoafo", "ngoào"},
+		{"ngoaos", "ngoáo"},
+		{"ngoaoj", "ngoạo"},
+		{"ngoajo", "ngoạo"},
+		{"loaof", "loào"},
 
 		// Capitalized & ALL CAPS Vietnamese
 		{"Vieetj Nam", "Việt Nam"},

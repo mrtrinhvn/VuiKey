@@ -828,15 +828,28 @@ func (e *Engine) tryTransform(oldSyl []rune, ch rune) ([]rune, bool, bool) {
 				}
 				lb := unicode.ToLower(meta.base)
 				switch lb {
-				case 'a':
-					syl[i] = changeVowelShape(syl[i], 'â')
-					return rebalanceTone(syl, e.Cfg.ModernToneStyle), true, false
-				case 'e':
-					syl[i] = changeVowelShape(syl[i], 'ê')
-					return rebalanceTone(syl, e.Cfg.ModernToneStyle), true, false
-				case 'o':
-					syl[i] = changeVowelShape(syl[i], 'ô')
-					return rebalanceTone(syl, e.Cfg.ModernToneStyle), true, false
+				case 'a', 'e', 'o':
+					var newBase rune
+					switch lb {
+					case 'a':
+						newBase = 'â'
+					case 'e':
+						newBase = 'ê'
+					case 'o':
+						newBase = 'ô'
+					}
+					cand := append([]rune(nil), syl...)
+					cand[i] = changeVowelShape(cand[i], newBase)
+					// Never apply circumflex if the resulting multi-vowel nucleus doesn't exist in Vietnamese
+					// (e.g. "ngoe" + 'o' -> "ngôe" is invalid, so 'o' must append to form triphthong "ngoeo" -> "ngoẹo";
+					// "ngoa" + 'o' -> "ngôa" is invalid, so 'o' must append to form triphthong "ngoao" -> "ngoào").
+					if len(dec.vowels) >= 2 {
+						cDec := decompose(cand)
+						if !validBaseVowelClusters[lowerBaseString(cDec.vowels)] {
+							continue
+						}
+					}
+					return rebalanceTone(cand, e.Cfg.ModernToneStyle), true, false
 				case 'â', 'ê', 'ô':
 					// Double-key undo (e.g. aa + a -> aa, ee + e -> ee, oo + o -> oo)
 					syl[i] = changeVowelShape(syl[i], meta.ascii)

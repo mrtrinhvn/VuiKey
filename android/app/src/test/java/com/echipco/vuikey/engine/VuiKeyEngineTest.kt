@@ -114,7 +114,18 @@ class VuiKeyEngineTest {
             "thuorw" to "thuở",
             "thuwor" to "thuở",
             "thuwowr" to "thuở",
-            "huow tay" to "huơ tay"
+            "huow tay" to "huơ tay",
+            "ngoeoj" to "ngoẹo",
+            "ngoejo" to "ngoẹo",
+            "ngoeof" to "ngoèo",
+            "khoeof" to "khoèo",
+            "oeof" to "oèo",
+            "xoeof" to "xoèo",
+            "ngoaof" to "ngoào",
+            "ngoafo" to "ngoào",
+            "ngoaos" to "ngoáo",
+            "ngoaoj" to "ngoạo",
+            "loaof" to "loào"
         )
 
         for ((input, want) in cases) {
