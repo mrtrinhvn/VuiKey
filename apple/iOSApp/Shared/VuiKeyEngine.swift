@@ -1069,15 +1069,18 @@ public final class VuiKeyEngine {
                         }
                         let lb = Character(meta.base.lowercased())
                         switch lb {
-                        case "a":
-                            syl[i] = Self.changeVowelShape(syl[i], newLowerBase: "â")
-                            return (Self.rebalanceTone(syl, modernStyle: config.modernToneStyle), true, false)
-                        case "e":
-                            syl[i] = Self.changeVowelShape(syl[i], newLowerBase: "ê")
-                            return (Self.rebalanceTone(syl, modernStyle: config.modernToneStyle), true, false)
-                        case "o":
-                            syl[i] = Self.changeVowelShape(syl[i], newLowerBase: "ô")
-                            return (Self.rebalanceTone(syl, modernStyle: config.modernToneStyle), true, false)
+                        case "a", "e", "o":
+                            let newBase: Character = (lb == "a") ? "â" : (lb == "e" ? "ê" : "ô")
+                            var cand = syl
+                            cand[i] = Self.changeVowelShape(cand[i], newLowerBase: newBase)
+                            if dec.vowels.count >= 2 {
+                                let cDec = Self.decompose(cand)
+                                if !Self.validBaseVowelClusters.contains(Self.lowerBaseString(cDec.vowels)) {
+                                    i -= 1
+                                    continue
+                                }
+                            }
+                            return (Self.rebalanceTone(cand, modernStyle: config.modernToneStyle), true, false)
                         case "â", "ê", "ô":
                             syl[i] = Self.changeVowelShape(syl[i], newLowerBase: meta.ascii)
                             syl.append(ch)
