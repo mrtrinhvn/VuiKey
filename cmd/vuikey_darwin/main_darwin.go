@@ -26,6 +26,30 @@ static NSMenuItem *menuModeBoth = nil;
 static NSMenuItem *menuSmartEng = nil;
 static NSMenuItem *menuSylSplit = nil;
 static NSMenuItem *menuModernTone = nil;
+static NSMenuItem *menuMacros = nil;
+static NSMenuItem *menuQuickTelex = nil;
+static NSMenuItem *menuAutoCap = nil;
+
+static char* macGetClipboardText(void) {
+	@autoreleasepool {
+		NSPasteboard *pb = [NSPasteboard generalPasteboard];
+		NSString *str = [pb stringForType:NSPasteboardTypeString];
+		if (!str) return NULL;
+		const char *utf8 = [str UTF8String];
+		return utf8 ? strdup(utf8) : NULL;
+	}
+}
+
+static void macSetClipboardText(const char *utf8) {
+	if (!utf8) return;
+	@autoreleasepool {
+		NSString *str = [NSString stringWithUTF8String:utf8];
+		if (!str) return;
+		NSPasteboard *pb = [NSPasteboard generalPasteboard];
+		[pb clearContents];
+		[pb setString:str forType:NSPasteboardTypeString];
+	}
+}
 
 // Check if frontmost app is a browser or Spotlight that suffers from Autocomplete Backspace swallowing
 static int isFrontmostAutocompleteApp(void) {
@@ -208,7 +232,7 @@ static id createMenuDelegate(void) {
 	return [[cls alloc] init];
 }
 
-static void macUpdateMenuState(int enabled, int mode, int smartEng, int sylSplit, int modernTone) {
+static void macUpdateMenuState(int enabled, int mode, int smartEng, int sylSplit, int modernTone, int macrosOn, int quickTelex, int autoCap) {
 	dispatch_async(dispatch_get_main_queue(), ^{
 		if (statusItem != nil && statusItem.button != nil) {
 			statusItem.button.title = enabled ? @"🇻🇳 V" : @"🇬🇧 E";
@@ -220,6 +244,9 @@ static void macUpdateMenuState(int enabled, int mode, int smartEng, int sylSplit
 		if (menuSmartEng)   [menuSmartEng setState:smartEng ? NSControlStateValueOn : NSControlStateValueOff];
 		if (menuSylSplit)   [menuSylSplit setState:sylSplit ? NSControlStateValueOn : NSControlStateValueOff];
 		if (menuModernTone) [menuModernTone setState:modernTone ? NSControlStateValueOn : NSControlStateValueOff];
+		if (menuMacros)     [menuMacros setState:macrosOn ? NSControlStateValueOn : NSControlStateValueOff];
+		if (menuQuickTelex) [menuQuickTelex setState:quickTelex ? NSControlStateValueOn : NSControlStateValueOff];
+		if (menuAutoCap)    [menuAutoCap setState:autoCap ? NSControlStateValueOn : NSControlStateValueOff];
 	});
 }
 
@@ -228,7 +255,14 @@ static int macPromptAccessibility(void) {
 	return AXIsProcessTrustedWithOptions((__bridge CFDictionaryRef)options) ? 1 : 0;
 }
 
-static void macRunApp(int enabled, int mode, int smartEng, int sylSplit, int modernTone) {
+static NSMenuItem* makeMacItem(NSString *title, NSInteger tag) {
+	NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:title action:@selector(onMenuClick:) keyEquivalent:@""];
+	[item setTarget:menuDelegate];
+	[item setTag:tag];
+	return item;
+}
+
+static void macRunApp(int enabled, int mode, int smartEng, int sylSplit, int modernTone, int macrosOn, int quickTelex, int autoCap) {
 	@autoreleasepool {
 		[NSApplication sharedApplication];
 		[NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
@@ -278,6 +312,34 @@ static void macRunApp(int enabled, int mode, int smartEng, int sylSplit, int mod
 		[menuModernTone setTag:22];
 		[menu addItem:menuModernTone];
 
+		menuMacros = makeMacItem(@"Bật Gõ tắt / Macro thông minh (vn, /date...)", 23);
+		[menu addItem:menuMacros];
+
+		menuQuickTelex = makeMacItem(@"Gõ nhanh phụ âm đầu (QuickTelex: cc→ch, tt→th...)", 24);
+		[menu addItem:menuQuickTelex];
+
+		menuAutoCap = makeMacItem(@"Tự động viết hoa chữ cái đầu câu", 25);
+		[menu addItem:menuAutoCap];
+
+		[menu addItem:[NSMenuItem separatorItem]];
+
+		NSMenuItem *clipRoot = [[NSMenuItem alloc] initWithTitle:@"🧰 Công cụ Clipboard nhanh" action:nil keyEquivalent:@""];
+		NSMenu *clipMenu = [[NSMenu alloc] initWithTitle:@"Công cụ Clipboard nhanh"];
+		[clipMenu addItem:makeMacItem(@"🔤 Bỏ dấu Tiếng Việt", 201)];
+		[clipMenu addItem:makeMacItem(@"🔠 Chuyển sang IN HOA", 202)];
+		[clipMenu addItem:makeMacItem(@"🔡 Chuyển sang chữ thường", 203)];
+		[clipMenu addItem:makeMacItem(@"📝 Viết Hoa Đầu Mỗi Từ", 204)];
+		[clipMenu addItem:makeMacItem(@"📄 Viết hoa đầu câu", 205)];
+		[clipMenu addItem:makeMacItem(@"🔀 Đảo ngược HOA ⇄ thường", 206)];
+		[clipMenu addItem:makeMacItem(@"🔗 Tạo URL Slug SEO", 207)];
+		[clipMenu addItem:makeMacItem(@"🧹 Dọn khoảng trắng thừa", 208)];
+		[clipMenu addItem:[NSMenuItem separatorItem]];
+		[clipMenu addItem:makeMacItem(@"🔄 Tự động nhận diện ➔ Unicode", 209)];
+		[clipMenu addItem:makeMacItem(@"🔄 TCVN3 (ABC) ➔ Unicode", 210)];
+		[clipMenu addItem:makeMacItem(@"🔄 VNI Windows ➔ Unicode", 211)];
+		[clipRoot setSubmenu:clipMenu];
+		[menu addItem:clipRoot];
+
 		[menu addItem:[NSMenuItem separatorItem]];
 
 		NSMenuItem *quitItem = [[NSMenuItem alloc] initWithTitle:@"Thoát VuiKey" action:@selector(onMenuClick:) keyEquivalent:@"q"];
@@ -286,7 +348,7 @@ static void macRunApp(int enabled, int mode, int smartEng, int sylSplit, int mod
 		[menu addItem:quitItem];
 
 		statusItem.menu = menu;
-		macUpdateMenuState(enabled, mode, smartEng, sylSplit, modernTone);
+		macUpdateMenuState(enabled, mode, smartEng, sylSplit, modernTone, macrosOn, quickTelex, autoCap);
 
 		CGEventMask mask = CGEventMaskBit(kCGEventKeyDown) |
 		                   CGEventMaskBit(kCGEventLeftMouseDown) |
@@ -325,6 +387,7 @@ import (
 
 	"github.com/mrtrinhvn/VuiKey/internal/config"
 	"github.com/mrtrinhvn/VuiKey/internal/engine"
+	"github.com/mrtrinhvn/VuiKey/internal/textutil"
 )
 
 const (
@@ -364,6 +427,9 @@ func syncUI() {
 		boolToInt(c.SmartEnglish),
 		boolToInt(c.SyllableSplit),
 		boolToInt(c.ModernToneStyle),
+		boolToInt(c.EnableMacros),
+		boolToInt(c.QuickTelex),
+		boolToInt(c.AutoCapSentence),
 	)
 }
 
@@ -374,6 +440,22 @@ func goHandleMacMouseReset() {
 	if eng != nil {
 		eng.OnClientReset()
 	}
+}
+
+func macClipTransform(action string) {
+	cTxt := C.macGetClipboardText()
+	if cTxt == nil {
+		return
+	}
+	txt := C.GoString(cTxt)
+	C.free(unsafe.Pointer(cTxt))
+	res, _, err := textutil.ApplyAction(action, txt)
+	if err != nil {
+		return
+	}
+	cRes := C.CString(res)
+	C.macSetClipboardText(cRes)
+	C.free(unsafe.Pointer(cRes))
 }
 
 //export goMenuAction
@@ -405,6 +487,48 @@ func goMenuAction(actionID C.int) {
 	case 22:
 		eng.Cfg.ModernToneStyle = !eng.Cfg.ModernToneStyle
 		eng.Reset()
+	case 23:
+		eng.Cfg.EnableMacros = !eng.Cfg.EnableMacros
+		eng.Reset()
+	case 24:
+		eng.Cfg.QuickTelex = !eng.Cfg.QuickTelex
+		eng.Reset()
+	case 25:
+		eng.Cfg.AutoCapSentence = !eng.Cfg.AutoCapSentence
+		eng.Reset()
+	case 201:
+		macClipTransform("strip")
+		return
+	case 202:
+		macClipTransform("upper")
+		return
+	case 203:
+		macClipTransform("lower")
+		return
+	case 204:
+		macClipTransform("title")
+		return
+	case 205:
+		macClipTransform("sentence")
+		return
+	case 206:
+		macClipTransform("toggle")
+		return
+	case 207:
+		macClipTransform("slug")
+		return
+	case 208:
+		macClipTransform("clean")
+		return
+	case 209:
+		macClipTransform("to-unicode")
+		return
+	case 210:
+		macClipTransform("tcvn3-to-unicode")
+		return
+	case 211:
+		macClipTransform("vni-to-unicode")
+		return
 	case 99:
 		_ = config.Save(eng.Cfg)
 		os.Exit(0)
@@ -511,5 +635,8 @@ func main() {
 		boolToInt(cfg.SmartEnglish),
 		boolToInt(cfg.SyllableSplit),
 		boolToInt(cfg.ModernToneStyle),
+		boolToInt(cfg.EnableMacros),
+		boolToInt(cfg.QuickTelex),
+		boolToInt(cfg.AutoCapSentence),
 	)
 }

@@ -1,7 +1,9 @@
 package engine
 
 import (
+	"strings"
 	"testing"
+	"time"
 )
 
 // simulateEditor simulates a real application text box receiving Zero-Preedit events.
@@ -555,4 +557,123 @@ func TestTryModifySurroundingWordAndNoGhostText(t *testing.T) {
 		t.Fatalf("Expected mouse click at x=100 (start of line) to return empty, got %q", got)
 	}
 }
+
+func simulateIME(eng *Engine, keystrokes string) string {
+	var committed strings.Builder
+	var preedit string
+	for _, ch := range keystrokes {
+		cp, pre, handled := eng.ProcessKeyForIME(ch)
+		if handled {
+			if cp != "" {
+				committed.WriteString(cp)
+			}
+			preedit = pre
+		} else {
+			if preedit != "" {
+				committed.WriteString(preedit)
+				preedit = ""
+			}
+			committed.WriteRune(ch)
+		}
+	}
+	return committed.String() + preedit
+}
+
+func TestExtendedMacrosAndDynamicTokens(t *testing.T) {
+	cfg := DefaultConfig()
+	cfg.EnableMacros = true
+	eng := NewEngine(cfg)
+
+	today := time.Now().Format("02/01/2006")
+	hm := time.Now().Format("15:04")
+
+	// Zero-Preedit path (Windows/macOS)
+	if got := simulateEditor(eng, "vn "); got != "Việt Nam " {
+		t.Fatalf("Zero-Preedit macro 'vn ': got %q", got)
+	}
+	eng.Reset()
+	eng.ClearCommittedLine()
+	if got := simulateEditor(eng, "DC "); got != "ĐƯỢC " {
+		t.Fatalf("Zero-Preedit uppercase macro 'DC ': got %q", got)
+	}
+	eng.Reset()
+	eng.ClearCommittedLine()
+	if got := simulateEditor(eng, "Ko "); got != "Không " {
+		t.Fatalf("Zero-Preedit title macro 'Ko ': got %q", got)
+	}
+	eng.Reset()
+	eng.ClearCommittedLine()
+	if got := simulateEditor(eng, "/date "); got != today+" " {
+		t.Fatalf("Zero-Preedit /date: got %q, want %q", got, today+" ")
+	}
+
+	// Native Fcitx5 IME path
+	eng2 := NewEngine(cfg)
+	if got := simulateIME(eng2, "vn laf tphcm /time "); got != "Việt Nam là TP. Hồ Chí Minh "+hm+" " {
+		t.Fatalf("IME macros: got %q", got)
+	}
+}
+
+func TestQuickTelexAndUndo(t *testing.T) {
+	// Off by default
+	engOff := NewEngine(DefaultConfig())
+	if got := simulateEditor(engOff, "cc tt"); got != "cc tt" {
+		t.Fatalf("QuickTelex should be off by default, got %q", got)
+	}
+
+	cfg := DefaultConfig()
+	cfg.QuickTelex = true
+	eng := NewEngine(cfg)
+
+	cases := []struct {
+		in   string
+		want string
+	}{
+		{"ccaoj ", "chạo "},
+		{"ttawngs ", "thắng "},
+		{"nnuwowif ", "người "},
+		{"ppowr ", "phở "},
+		{"kkoong ", "không "},
+		{"ggaf ", "già "},
+		{"qqaan ", "quân "},
+		{"CC", "CH"},
+		{"Cc", "Ch"},
+		{"ccc", "cc"},
+		{"Ccc", "Cc"},
+	}
+	for _, tc := range cases {
+		eng.Reset()
+		eng.ClearCommittedLine()
+		if got := simulateEditor(eng, tc.in); got != tc.want {
+			t.Fatalf("QuickTelex Zero-Preedit %q: got %q, want %q", tc.in, got, tc.want)
+		}
+		eng.Reset()
+		eng.ClearCommittedLine()
+		if got := simulateIME(eng, tc.in); got != tc.want {
+			t.Fatalf("QuickTelex IME %q: got %q, want %q", tc.in, got, tc.want)
+		}
+	}
+}
+
+func TestAutoCapSentence(t *testing.T) {
+	// Off by default
+	engOff := NewEngine(DefaultConfig())
+	if got := simulateEditor(engOff, "xin. chao"); got != "xin. chao" {
+		t.Fatalf("AutoCapSentence should be off by default, got %q", got)
+	}
+
+	cfg := DefaultConfig()
+	cfg.AutoCapSentence = true
+	eng := NewEngine(cfg)
+
+	if got := simulateEditor(eng, "xin. chao! ban? ddi ekipco.com"); got != "xin. Chao! Ban? Đi ekipco.com" {
+		t.Fatalf("AutoCapSentence Zero-Preedit: got %q", got)
+	}
+
+	eng2 := NewEngine(cfg)
+	if got := simulateIME(eng2, "xin. chao! ban? ddi ekipco.com"); got != "xin. Chao! Ban? Đi ekipco.com" {
+		t.Fatalf("AutoCapSentence IME: got %q", got)
+	}
+}
+
 

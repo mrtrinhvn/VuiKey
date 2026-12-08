@@ -39,6 +39,19 @@ func ConfigPath() string {
 	return filepath.Join(home, ".config", "vuikey", "config.json")
 }
 
+func ToolkitTriggerPath() string {
+	home, _ := os.UserHomeDir()
+	return filepath.Join(home, ".config", "vuikey", "toolkit.trigger")
+}
+
+func DefaultSampleMacros() map[string]string {
+	out := make(map[string]string)
+	for k, v := range engine.DefaultConfig().Macros {
+		out[k] = v
+	}
+	return out
+}
+
 func Load() engine.Config {
 	cfg := engine.DefaultConfig()
 	data, err := os.ReadFile(ConfigPath())
@@ -46,6 +59,9 @@ func Load() engine.Config {
 		return cfg
 	}
 	_ = json.Unmarshal(data, &cfg)
+	if cfg.Macros == nil {
+		cfg.Macros = make(map[string]string)
+	}
 	// Clean up any legacy macro entries
 	delete(cfg.Macros, "vch")
 	delete(cfg.Macros, "qh")

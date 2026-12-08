@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/mrtrinhvn/VuiKey/internal/config"
 	"github.com/mrtrinhvn/VuiKey/internal/engine"
+	"github.com/mrtrinhvn/VuiKey/internal/textutil"
 	"github.com/mrtrinhvn/VuiKey/internal/ui"
 	"github.com/mrtrinhvn/VuiKey/internal/x11hook"
 )
@@ -126,7 +128,11 @@ func printStatus() {
 	fmt.Printf("  ⌨️  Typing Method               : %s\n", cfg.Mode.String())
 	fmt.Printf("  ✂️  Sliding Syllable Window     : %v (Anti-Duplicate on Delete/Backspace)\n", cfg.SyllableSplit)
 	fmt.Printf("  🛡️  Smart English Guard         : %v (Protects window, view, function...)\n", cfg.SmartEnglish)
-	fmt.Printf("  ⚡ Toggle Hotkeys              : Ctrl+Space  |  Shift+~\n")
+	fmt.Printf("  ✨ Modern Tone Style (oà, uý)  : %v\n", cfg.ModernToneStyle)
+	fmt.Printf("  ⚡ Macros (Gõ tắt)             : %v (%d entries)\n", cfg.EnableMacros, len(cfg.Macros))
+	fmt.Printf("  🚀 QuickTelex (cc->ch, tt->th) : %v\n", cfg.QuickTelex)
+	fmt.Printf("  🔠 Auto-Cap Sentence           : %v\n", cfg.AutoCapSentence)
+	fmt.Printf("  ⌨️  Hotkeys                     : Ctrl+Space (VN/EN)  |  Ctrl+Shift+F6 (Text Toolkit)\n")
 	fmt.Printf("  📂 Config File                 : %s\n", config.ConfigPath())
 	fmt.Println("────────────────────────────────────────────────────────────────────────")
 	fmt.Println("  🏢 Phát triển bởi Công ty TNHH eChip & Hệ sinh thái Vui:")
@@ -312,6 +318,92 @@ X-GNOME-Autostart-enabled=true
 	return nil
 }
 
+func runToolCLI(args []string) int {
+	if len(args) == 0 || args[0] == "-h" || args[0] == "--help" || args[0] == "help" {
+		fmt.Println("Usage: vuikey tool <action> [options] [text...]")
+		fmt.Println("Actions: strip, upper, lower, title, sentence, toggle, slug, clean,")
+		fmt.Println("         tone-modern, tone-old, to-unicode, tcvn3-to-unicode, vni-to-unicode,")
+		fmt.Println("         unicode-to-tcvn3, unicode-to-vni, nfd-to-nfc, nfd,")
+		fmt.Println("         convert [--from auto|unicode|tcvn3|vni|nfd] [--to unicode|tcvn3|vni|nfd],")
+		fmt.Println("         detect, stats")
+		return 0
+	}
+
+	action := strings.ToLower(args[0])
+	fromEnc := textutil.EncAuto
+	toEnc := textutil.EncUnicodeNFC
+	var posArgs []string
+
+	for i := 1; i < len(args); i++ {
+		if args[i] == "--from" && i+1 < len(args) {
+			enc, ok := textutil.ParseEncoding(args[i+1])
+			if !ok {
+				fmt.Fprintf(os.Stderr, "Unknown source encoding: %s\n", args[i+1])
+				return 1
+			}
+			fromEnc = enc
+			i++
+			continue
+		}
+		if args[i] == "--to" && i+1 < len(args) {
+			enc, ok := textutil.ParseEncoding(args[i+1])
+			if !ok {
+				fmt.Fprintf(os.Stderr, "Unknown target encoding: %s\n", args[i+1])
+				return 1
+			}
+			toEnc = enc
+			i++
+			continue
+		}
+		posArgs = append(posArgs, args[i])
+	}
+
+	var input string
+	if len(posArgs) > 0 {
+		input = strings.Join(posArgs, " ")
+	} else {
+		stat, err := os.Stdin.Stat()
+		if err == nil && (stat.Mode()&os.ModeCharDevice) == 0 {
+			b, err := io.ReadAll(os.Stdin)
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "Read stdin error: %v\n", err)
+				return 1
+			}
+			input = string(b)
+		}
+	}
+
+	switch action {
+	case "detect":
+		fmt.Println(textutil.DetectEncoding(input).String())
+		return 0
+	case "stats":
+		st := textutil.AnalyzeStats(input)
+		fmt.Printf("Words: %d | Chars: %d | Chars (no spaces): %d | Lines: %d\n", st.Words, st.Chars, st.CharsNoSpace, st.Lines)
+		return 0
+	case "convert":
+		out := textutil.ConvertEncoding(input, fromEnc, toEnc)
+		if out != "" && !strings.HasSuffix(out, "\n") {
+			fmt.Println(out)
+		} else {
+			fmt.Print(out)
+		}
+		return 0
+	default:
+		out, _, err := textutil.ApplyAction(action, input)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "%v\n", err)
+			return 1
+		}
+		if out != "" && !strings.HasSuffix(out, "\n") {
+			fmt.Println(out)
+		} else {
+			fmt.Print(out)
+		}
+		return 0
+	}
+}
+
 func main() {
 	// Use native Fcitx5 IM module so VuiKey Studio's own test entry uses libvuikey-fcitx5.so
 	_ = os.Setenv("GTK_IM_MODULE", "fcitx")
@@ -327,6 +419,8 @@ func main() {
 		return
 	case "test", "self-test", "--self-test":
 		os.Exit(runSelfTest())
+	case "tool":
+		os.Exit(runToolCLI(os.Args[2:]))
 	case "install":
 		if err := installDesktopAndAutostart(); err != nil {
 			fmt.Fprintf(os.Stderr, "Install error: %v\n", err)
@@ -364,6 +458,6 @@ func main() {
 		}
 		ui.RunApp(d, false)
 	default:
-		fmt.Println("Usage: vuikey [gui | daemon | status | self-test | install]")
+		fmt.Println("Usage: vuikey [gui | daemon | status | self-test | install | tool <action>]")
 	}
 }

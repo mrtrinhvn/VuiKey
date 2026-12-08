@@ -12,6 +12,7 @@ import (
 
 	"github.com/mrtrinhvn/VuiKey/internal/config"
 	"github.com/mrtrinhvn/VuiKey/internal/engine"
+	"github.com/mrtrinhvn/VuiKey/internal/textutil"
 )
 
 var (
@@ -72,6 +73,15 @@ var (
 	procRegQueryValueExW        = advapi32.NewProc("RegQueryValueExW")
 	procRegCloseKey             = advapi32.NewProc("RegCloseKey")
 	procDwmSetWindowAttribute   = dwmapi.NewProc("DwmSetWindowAttribute")
+	procOpenClipboard           = user32.NewProc("OpenClipboard")
+	procCloseClipboard          = user32.NewProc("CloseClipboard")
+	procEmptyClipboard          = user32.NewProc("EmptyClipboard")
+	procGetClipboardData        = user32.NewProc("GetClipboardData")
+	procSetClipboardData        = user32.NewProc("SetClipboardData")
+	procGlobalAlloc             = kernel32.NewProc("GlobalAlloc")
+	procGlobalFree              = kernel32.NewProc("GlobalFree")
+	procGlobalLock              = kernel32.NewProc("GlobalLock")
+	procGlobalUnlock            = kernel32.NewProc("GlobalUnlock")
 )
 
 const (
@@ -132,10 +142,14 @@ const (
 	NIF_TIP     = 0x00000004
 
 	MF_STRING    = 0x00000000
+	MF_POPUP     = 0x00000010
 	MF_SEPARATOR = 0x00000800
 	MF_CHECKED   = 0x00000008
 	TPM_BOTTOMALIGN = 0x0020
 	TPM_LEFTALIGN   = 0x0000
+
+	CF_UNICODETEXT = 13
+	GMEM_MOVEABLE  = 0x0002
 
 	INPUT_KEYBOARD        = 1
 	KEYEVENTF_KEYUP       = 0x0002
@@ -163,28 +177,51 @@ const (
 	VK_DELETE  = 0x2E
 	VK_LWIN    = 0x5B
 	VK_RWIN    = 0x5C
+	VK_F6      = 0x75
 
 	// Control IDs
-	ID_BTN_TOGGLE     = 101
-	ID_CMB_MODE       = 102
-	ID_CHK_SPLIT      = 103
-	ID_CHK_SMART_ENG  = 104
-	ID_CHK_STARTUP    = 105
-	ID_BTN_CLEAR_TEST = 106
-	ID_BTN_NEXT_QUOTE = 107
-	ID_BTN_VUICAHAT   = 108
-	ID_BTN_ECHIP      = 109
-	ID_BTN_HIDE       = 110
+	ID_BTN_TOGGLE      = 101
+	ID_CMB_MODE        = 102
+	ID_CHK_SPLIT       = 103
+	ID_CHK_SMART_ENG   = 104
+	ID_CHK_STARTUP     = 105
+	ID_BTN_CLEAR_TEST  = 106
+	ID_BTN_NEXT_QUOTE  = 107
+	ID_BTN_VUICAHAT    = 108
+	ID_BTN_ECHIP       = 109
+	ID_BTN_HIDE        = 110
+	ID_CHK_MODERN_TONE = 111
+	ID_CHK_MACROS      = 112
+	ID_CHK_QUICK_TELEX = 113
+	ID_CHK_AUTOCAP     = 114
+
+	ID_BTN_CLIP_STRIP  = 120
+	ID_BTN_CLIP_UPPER  = 121
+	ID_BTN_CLIP_LOWER  = 122
+	ID_BTN_CLIP_TITLE  = 123
+	ID_BTN_CLIP_TOGGLE = 124
+	ID_BTN_CLIP_UNI    = 125
 
 	// Tray Menu IDs
-	ID_TRAY_SHOW      = 201
-	ID_TRAY_VN_TELEX  = 202
-	ID_TRAY_VN_VNI    = 203
-	ID_TRAY_EN        = 204
-	ID_TRAY_STARTUP   = 205
-	ID_TRAY_VUICAHAT  = 206
-	ID_TRAY_ECHIP     = 207
-	ID_TRAY_EXIT      = 208
+	ID_TRAY_SHOW         = 201
+	ID_TRAY_VN_TELEX     = 202
+	ID_TRAY_VN_VNI       = 203
+	ID_TRAY_EN           = 204
+	ID_TRAY_STARTUP      = 205
+	ID_TRAY_VUICAHAT     = 206
+	ID_TRAY_ECHIP        = 207
+	ID_TRAY_EXIT         = 208
+	ID_TRAY_CLIP_STRIP   = 301
+	ID_TRAY_CLIP_UPPER   = 302
+	ID_TRAY_CLIP_LOWER   = 303
+	ID_TRAY_CLIP_TITLE   = 304
+	ID_TRAY_CLIP_SENT    = 305
+	ID_TRAY_CLIP_TOGGLE  = 306
+	ID_TRAY_CLIP_SLUG    = 307
+	ID_TRAY_CLIP_CLEAN   = 308
+	ID_TRAY_CLIP_AUTO    = 309
+	ID_TRAY_CLIP_TCVN3   = 310
+	ID_TRAY_CLIP_VNI     = 311
 
 	HKEY_CURRENT_USER = 0x80000001
 	KEY_READ          = 0x20019
@@ -290,11 +327,16 @@ var (
 	hCmbMode       uintptr
 	hChkSplit      uintptr
 	hChkSmartEng   uintptr
+	hChkModernTone uintptr
+	hChkMacros     uintptr
+	hChkQuickTelex uintptr
+	hChkAutoCap    uintptr
 	hChkStartup    uintptr
 	hLblQuote      uintptr
 	hLblHint       uintptr
 	hEditTest      uintptr
 	hLblStats      uintptr
+	hLblClipStatus uintptr
 	hIconVN        uintptr
 	hIconEN        uintptr
 	hKeyHook       uintptr
@@ -495,6 +537,81 @@ func openURL(url string) {
 	procShellExecuteW.Call(0, uintptr(unsafe.Pointer(u16("open"))), uintptr(unsafe.Pointer(u16(url))), 0, 0, SW_SHOW)
 }
 
+func getClipboardText() (string, bool) {
+	r, _, _ := procOpenClipboard.Call(hMainWnd)
+	if r == 0 {
+		return "", false
+	}
+	defer procCloseClipboard.Call()
+	hMem, _, _ := procGetClipboardData.Call(CF_UNICODETEXT)
+	if hMem == 0 {
+		return "", false
+	}
+	ptr, _, _ := procGlobalLock.Call(hMem)
+	if ptr == 0 {
+		return "", false
+	}
+	defer procGlobalUnlock.Call(hMem)
+	u16Ptr := (*uint16)(unsafe.Pointer(ptr))
+	var units []uint16
+	for i := 0; i < 1<<20; i++ {
+		c := *(*uint16)(unsafe.Pointer(uintptr(unsafe.Pointer(u16Ptr)) + uintptr(i)*2))
+		if c == 0 {
+			break
+		}
+		units = append(units, c)
+	}
+	return string(utf16.Decode(units)), true
+}
+
+func setClipboardText(s string) bool {
+	u16Slice := utf16.Encode([]rune(s + "\x00"))
+	byteLen := uintptr(len(u16Slice) * 2)
+	hMem, _, _ := procGlobalAlloc.Call(GMEM_MOVEABLE, byteLen)
+	if hMem == 0 {
+		return false
+	}
+	ptr, _, _ := procGlobalLock.Call(hMem)
+	if ptr == 0 {
+		procGlobalFree.Call(hMem)
+		return false
+	}
+	dst := unsafe.Slice((*uint16)(unsafe.Pointer(ptr)), len(u16Slice))
+	copy(dst, u16Slice)
+	procGlobalUnlock.Call(hMem)
+
+	r, _, _ := procOpenClipboard.Call(hMainWnd)
+	if r == 0 {
+		procGlobalFree.Call(hMem)
+		return false
+	}
+	defer procCloseClipboard.Call()
+	procEmptyClipboard.Call()
+	ret, _, _ := procSetClipboardData.Call(CF_UNICODETEXT, hMem)
+	if ret == 0 {
+		procGlobalFree.Call(hMem)
+		return false
+	}
+	return true
+}
+
+func applyClipboardTool(action string) {
+	txt, ok := getClipboardText()
+	if !ok || txt == "" {
+		if hLblClipStatus != 0 {
+			procSetWindowTextW.Call(hLblClipStatus, uintptr(unsafe.Pointer(u16("⚠️ Clipboard hiện đang trống hoặc không chứa văn bản."))))
+		}
+		return
+	}
+	res, label, err := textutil.ApplyAction(action, txt)
+	if err != nil {
+		return
+	}
+	if setClipboardText(res) && hLblClipStatus != 0 {
+		procSetWindowTextW.Call(hLblClipStatus, uintptr(unsafe.Pointer(u16("✅ Đã " + label + " trên Clipboard!"))))
+	}
+}
+
 func updateTrayAndUI() {
 	if eng.Cfg.Enabled {
 		nid.HIcon = hIconVN
@@ -514,27 +631,23 @@ func updateTrayAndUI() {
 	if hCmbMode != 0 {
 		procSendMessageW.Call(hCmbMode, CB_SETCURSEL, uintptr(eng.Cfg.Mode), 0)
 	}
-	if hChkSplit != 0 {
+	setCheck := func(hwnd uintptr, on bool) {
+		if hwnd == 0 {
+			return
+		}
 		chk := uintptr(BST_UNCHECKED)
-		if eng.Cfg.SyllableSplit {
+		if on {
 			chk = BST_CHECKED
 		}
-		procSendMessageW.Call(hChkSplit, BM_SETCHECK, chk, 0)
+		procSendMessageW.Call(hwnd, BM_SETCHECK, chk, 0)
 	}
-	if hChkSmartEng != 0 {
-		chk := uintptr(BST_UNCHECKED)
-		if eng.Cfg.SmartEnglish {
-			chk = BST_CHECKED
-		}
-		procSendMessageW.Call(hChkSmartEng, BM_SETCHECK, chk, 0)
-	}
-	if hChkStartup != 0 {
-		chk := uintptr(BST_UNCHECKED)
-		if isStartupEnabled() {
-			chk = BST_CHECKED
-		}
-		procSendMessageW.Call(hChkStartup, BM_SETCHECK, chk, 0)
-	}
+	setCheck(hChkSplit, eng.Cfg.SyllableSplit)
+	setCheck(hChkSmartEng, eng.Cfg.SmartEnglish)
+	setCheck(hChkModernTone, eng.Cfg.ModernToneStyle)
+	setCheck(hChkMacros, eng.Cfg.EnableMacros)
+	setCheck(hChkQuickTelex, eng.Cfg.QuickTelex)
+	setCheck(hChkAutoCap, eng.Cfg.AutoCapSentence)
+	setCheck(hChkStartup, isStartupEnabled())
 	updateStatsLabel()
 }
 
@@ -735,6 +848,14 @@ func lowLevelKeyboardProc(nCode int, wParam uintptr, lParam uintptr) uintptr {
 			return 1
 		}
 
+		// Show VuiKey Studio & Toolkit on Ctrl+Shift+F6
+		if ctrl && shift && !alt && kb.VkCode == VK_F6 {
+			eng.HandleNavigation(0)
+			procShowWindow.Call(hMainWnd, SW_RESTORE)
+			procSetForegroundWindow.Call(hMainWnd)
+			return 1
+		}
+
 		// Any Ctrl/Alt/Win shortcut resets the active syllable and clears committedLine
 		if ctrl || alt || win {
 			eng.HandleNavigation(0)
@@ -862,6 +983,24 @@ func showTrayPopupMenu(hwnd uintptr) {
 	procAppendMenuW.Call(hMenu, enFlags, ID_TRAY_EN, uintptr(unsafe.Pointer(u16("🇺🇸 Tạm Tắt Tiếng Việt — Chế độ Tiếng Anh (Ctrl+Space)"))))
 	procAppendMenuW.Call(hMenu, MF_SEPARATOR, 0, 0)
 
+	hClipMenu, _, _ := procCreatePopupMenu.Call()
+	if hClipMenu != 0 {
+		procAppendMenuW.Call(hClipMenu, MF_STRING, ID_TRAY_CLIP_STRIP, uintptr(unsafe.Pointer(u16("🔤 Bỏ dấu Tiếng Việt"))))
+		procAppendMenuW.Call(hClipMenu, MF_STRING, ID_TRAY_CLIP_UPPER, uintptr(unsafe.Pointer(u16("🔠 Chuyển sang IN HOA"))))
+		procAppendMenuW.Call(hClipMenu, MF_STRING, ID_TRAY_CLIP_LOWER, uintptr(unsafe.Pointer(u16("🔡 Chuyển sang chữ thường"))))
+		procAppendMenuW.Call(hClipMenu, MF_STRING, ID_TRAY_CLIP_TITLE, uintptr(unsafe.Pointer(u16("📝 Viết Hoa Đầu Mỗi Từ"))))
+		procAppendMenuW.Call(hClipMenu, MF_STRING, ID_TRAY_CLIP_SENT, uintptr(unsafe.Pointer(u16("📄 Viết hoa đầu câu"))))
+		procAppendMenuW.Call(hClipMenu, MF_STRING, ID_TRAY_CLIP_TOGGLE, uintptr(unsafe.Pointer(u16("🔀 Đảo ngược HOA ⇄ thường"))))
+		procAppendMenuW.Call(hClipMenu, MF_STRING, ID_TRAY_CLIP_SLUG, uintptr(unsafe.Pointer(u16("🔗 Tạo URL Slug SEO"))))
+		procAppendMenuW.Call(hClipMenu, MF_STRING, ID_TRAY_CLIP_CLEAN, uintptr(unsafe.Pointer(u16("🧹 Dọn khoảng trắng thừa"))))
+		procAppendMenuW.Call(hClipMenu, MF_SEPARATOR, 0, 0)
+		procAppendMenuW.Call(hClipMenu, MF_STRING, ID_TRAY_CLIP_AUTO, uintptr(unsafe.Pointer(u16("🔄 Tự động nhận diện ➔ Unicode"))))
+		procAppendMenuW.Call(hClipMenu, MF_STRING, ID_TRAY_CLIP_TCVN3, uintptr(unsafe.Pointer(u16("🔄 TCVN3 (ABC) ➔ Unicode"))))
+		procAppendMenuW.Call(hClipMenu, MF_STRING, ID_TRAY_CLIP_VNI, uintptr(unsafe.Pointer(u16("🔄 VNI Windows ➔ Unicode"))))
+		procAppendMenuW.Call(hMenu, MF_POPUP, hClipMenu, uintptr(unsafe.Pointer(u16("🧰 Công cụ Clipboard nhanh"))))
+		procAppendMenuW.Call(hMenu, MF_SEPARATOR, 0, 0)
+	}
+
 	startupFlags := uintptr(MF_STRING)
 	if isStartupEnabled() {
 		startupFlags |= MF_CHECKED
@@ -946,6 +1085,49 @@ func wndProc(hwnd uintptr, msg uint32, wParam, lParam uintptr) uintptr {
 			st, _, _ := procSendMessageW.Call(hChkSmartEng, BM_GETCHECK, 0, 0)
 			eng.Cfg.SmartEnglish = (st == BST_CHECKED)
 			_ = config.Save(eng.Cfg)
+
+		case ID_CHK_MODERN_TONE:
+			st, _, _ := procSendMessageW.Call(hChkModernTone, BM_GETCHECK, 0, 0)
+			eng.Cfg.ModernToneStyle = (st == BST_CHECKED)
+			_ = config.Save(eng.Cfg)
+
+		case ID_CHK_MACROS:
+			st, _, _ := procSendMessageW.Call(hChkMacros, BM_GETCHECK, 0, 0)
+			eng.Cfg.EnableMacros = (st == BST_CHECKED)
+			_ = config.Save(eng.Cfg)
+
+		case ID_CHK_QUICK_TELEX:
+			st, _, _ := procSendMessageW.Call(hChkQuickTelex, BM_GETCHECK, 0, 0)
+			eng.Cfg.QuickTelex = (st == BST_CHECKED)
+			_ = config.Save(eng.Cfg)
+
+		case ID_CHK_AUTOCAP:
+			st, _, _ := procSendMessageW.Call(hChkAutoCap, BM_GETCHECK, 0, 0)
+			eng.Cfg.AutoCapSentence = (st == BST_CHECKED)
+			_ = config.Save(eng.Cfg)
+
+		case ID_BTN_CLIP_STRIP, ID_TRAY_CLIP_STRIP:
+			applyClipboardTool("strip")
+		case ID_BTN_CLIP_UPPER, ID_TRAY_CLIP_UPPER:
+			applyClipboardTool("upper")
+		case ID_BTN_CLIP_LOWER, ID_TRAY_CLIP_LOWER:
+			applyClipboardTool("lower")
+		case ID_BTN_CLIP_TITLE, ID_TRAY_CLIP_TITLE:
+			applyClipboardTool("title")
+		case ID_TRAY_CLIP_SENT:
+			applyClipboardTool("sentence")
+		case ID_BTN_CLIP_TOGGLE, ID_TRAY_CLIP_TOGGLE:
+			applyClipboardTool("toggle")
+		case ID_TRAY_CLIP_SLUG:
+			applyClipboardTool("slug")
+		case ID_TRAY_CLIP_CLEAN:
+			applyClipboardTool("clean")
+		case ID_BTN_CLIP_UNI, ID_TRAY_CLIP_AUTO:
+			applyClipboardTool("to-unicode")
+		case ID_TRAY_CLIP_TCVN3:
+			applyClipboardTool("tcvn3-to-unicode")
+		case ID_TRAY_CLIP_VNI:
+			applyClipboardTool("vni-to-unicode")
 
 		case ID_CHK_STARTUP:
 			st, _, _ := procSendMessageW.Call(hChkStartup, BM_GETCHECK, 0, 0)
@@ -1073,7 +1255,7 @@ func main() {
 		uintptr(unsafe.Pointer(className)),
 		uintptr(unsafe.Pointer(u16("VuiKey Studio v1.0.0 — Bộ Gõ Tiếng Việt Thế Hệ Mới (Windows & Linux)"))),
 		WS_OVERLAPPED|WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX,
-		220, 140, 660, 520,
+		220, 100, 660, 680,
 		0, 0, hInst, 0,
 	)
 
@@ -1096,23 +1278,36 @@ func main() {
 	procSendMessageW.Call(hCmbMode, CB_ADDSTRING, 0, uintptr(unsafe.Pointer(u16("VNI (Gõ dấu bằng phím số 1..9)"))))
 	procSendMessageW.Call(hCmbMode, CB_ADDSTRING, 0, uintptr(unsafe.Pointer(u16("Tích hợp Telex + VNI song song"))))
 
-	hChkSplit = createControl("BUTTON", "✂️ Tự động tách âm tiết thông minh (Sliding Syllable Window — Chống nhân đôi chữ)", WS_VISIBLE|WS_CHILD|WS_TABSTOP|BS_AUTOCHECKBOX, 24, 172, 595, 26, ID_CHK_SPLIT, hFontNorm)
-	hChkSmartEng = createControl("BUTTON", "🛡️ Tự nhận diện từ Tiếng Anh (Smart English Guard — Giữ nguyên window, view, test, server...)", WS_VISIBLE|WS_CHILD|WS_TABSTOP|BS_AUTOCHECKBOX, 24, 202, 595, 26, ID_CHK_SMART_ENG, hFontNorm)
-	hChkStartup = createControl("BUTTON", "🚀 Tự khởi động VuiKey cùng Windows (Chạy ngầm trên khay hệ thống)", WS_VISIBLE|WS_CHILD|WS_TABSTOP|BS_AUTOCHECKBOX, 24, 232, 595, 26, ID_CHK_STARTUP, hFontNorm)
+	hChkSplit = createControl("BUTTON", "✂️ Tự động tách âm tiết thông minh (Sliding Syllable Window — Chống nhân đôi chữ)", WS_VISIBLE|WS_CHILD|WS_TABSTOP|BS_AUTOCHECKBOX, 24, 170, 595, 24, ID_CHK_SPLIT, hFontNorm)
+	hChkSmartEng = createControl("BUTTON", "🛡️ Tự nhận diện từ Tiếng Anh (Smart English Guard — Giữ nguyên window, view, test...)", WS_VISIBLE|WS_CHILD|WS_TABSTOP|BS_AUTOCHECKBOX, 24, 196, 595, 24, ID_CHK_SMART_ENG, hFontNorm)
+	hChkModernTone = createControl("BUTTON", "✨ Đặt dấu kiểu mới (oà, uý thay vì òa, úy)", WS_VISIBLE|WS_CHILD|WS_TABSTOP|BS_AUTOCHECKBOX, 24, 222, 295, 24, ID_CHK_MODERN_TONE, hFontNorm)
+	hChkMacros = createControl("BUTTON", "⚡ Bật Gõ tắt / Macro (vn, /date, /time...)", WS_VISIBLE|WS_CHILD|WS_TABSTOP|BS_AUTOCHECKBOX, 325, 222, 295, 24, ID_CHK_MACROS, hFontNorm)
+	hChkQuickTelex = createControl("BUTTON", "🚀 Gõ nhanh phụ âm (QuickTelex: cc→ch, tt→th...)", WS_VISIBLE|WS_CHILD|WS_TABSTOP|BS_AUTOCHECKBOX, 24, 248, 340, 24, ID_CHK_QUICK_TELEX, hFontNorm)
+	hChkAutoCap = createControl("BUTTON", "🔠 Tự viết hoa đầu câu (. ! ?)", WS_VISIBLE|WS_CHILD|WS_TABSTOP|BS_AUTOCHECKBOX, 368, 248, 255, 24, ID_CHK_AUTOCAP, hFontNorm)
+	hChkStartup = createControl("BUTTON", "🚀 Tự khởi động VuiKey cùng Windows (Chạy ngầm trên khay hệ thống)", WS_VISIBLE|WS_CHILD|WS_TABSTOP|BS_AUTOCHECKBOX, 24, 274, 595, 24, ID_CHK_STARTUP, hFontNorm)
 
-	createControl("STATIC", "🎵 Góc Thử Phím & Cảm Hứng Âm Nhạc (VuiCaHat.com):", WS_VISIBLE|WS_CHILD, 24, 272, 450, 22, 0, hFontBold)
-	hLblQuote = createControl("STATIC", "", WS_VISIBLE|WS_CHILD, 24, 296, 595, 22, 0, hFontBold)
-	hLblHint = createControl("STATIC", "", WS_VISIBLE|WS_CHILD, 24, 318, 595, 22, 0, hFontNorm)
+	createControl("STATIC", "🧰 Công cụ Clipboard nhanh (Bấm để biến đổi trực tiếp văn bản vừa Copy):", WS_VISIBLE|WS_CHILD, 24, 306, 595, 22, 0, hFontBold)
+	createControl("BUTTON", "🔤 Bỏ dấu", WS_VISIBLE|WS_CHILD|WS_TABSTOP|BS_PUSHBUTTON, 24, 330, 92, 28, ID_BTN_CLIP_STRIP, hFontNorm)
+	createControl("BUTTON", "🔠 IN HOA", WS_VISIBLE|WS_CHILD|WS_TABSTOP|BS_PUSHBUTTON, 122, 330, 92, 28, ID_BTN_CLIP_UPPER, hFontNorm)
+	createControl("BUTTON", "🔡 thường", WS_VISIBLE|WS_CHILD|WS_TABSTOP|BS_PUSHBUTTON, 220, 330, 92, 28, ID_BTN_CLIP_LOWER, hFontNorm)
+	createControl("BUTTON", "📝 Đầu Từ", WS_VISIBLE|WS_CHILD|WS_TABSTOP|BS_PUSHBUTTON, 318, 330, 94, 28, ID_BTN_CLIP_TITLE, hFontNorm)
+	createControl("BUTTON", "🔀 Đảo HOA", WS_VISIBLE|WS_CHILD|WS_TABSTOP|BS_PUSHBUTTON, 418, 330, 96, 28, ID_BTN_CLIP_TOGGLE, hFontNorm)
+	createControl("BUTTON", "🔄 Unicode", WS_VISIBLE|WS_CHILD|WS_TABSTOP|BS_PUSHBUTTON, 520, 330, 99, 28, ID_BTN_CLIP_UNI, hFontNorm)
+	hLblClipStatus = createControl("STATIC", "💡 Mẹo: Chuột phải icon khay hệ thống [VN] để dùng đủ 11 công cụ Clipboard (Slug, Dọn trắng, TCVN3/VNI)!", WS_VISIBLE|WS_CHILD, 24, 364, 595, 20, 0, hFontNorm)
 
-	hEditTest = createControl("EDIT", "", WS_VISIBLE|WS_CHILD|WS_BORDER|WS_TABSTOP|ES_AUTOHSCROLL, 24, 346, 595, 32, 0, hFontBold)
+	createControl("STATIC", "🎵 Góc Thử Phím & Cảm Hứng Âm Nhạc (VuiCaHat.com):", WS_VISIBLE|WS_CHILD, 24, 396, 450, 22, 0, hFontBold)
+	hLblQuote = createControl("STATIC", "", WS_VISIBLE|WS_CHILD, 24, 420, 595, 22, 0, hFontBold)
+	hLblHint = createControl("STATIC", "", WS_VISIBLE|WS_CHILD, 24, 442, 595, 22, 0, hFontNorm)
 
-	createControl("BUTTON", "🧹 Xóa ô thử", WS_VISIBLE|WS_CHILD|WS_TABSTOP|BS_PUSHBUTTON, 24, 386, 120, 30, ID_BTN_CLEAR_TEST, hFontNorm)
-	createControl("BUTTON", "🎲 Câu hát mẫu khác", WS_VISIBLE|WS_CHILD|WS_TABSTOP|BS_PUSHBUTTON, 154, 386, 165, 30, ID_BTN_NEXT_QUOTE, hFontNorm)
-	createControl("BUTTON", "🎤 Mở VuiCaHat.com", WS_VISIBLE|WS_CHILD|WS_TABSTOP|BS_PUSHBUTTON, 329, 386, 145, 30, ID_BTN_VUICAHAT, hFontNorm)
-	createControl("BUTTON", "🏢 Mở echipco.com", WS_VISIBLE|WS_CHILD|WS_TABSTOP|BS_PUSHBUTTON, 484, 386, 135, 30, ID_BTN_ECHIP, hFontNorm)
+	hEditTest = createControl("EDIT", "", WS_VISIBLE|WS_CHILD|WS_BORDER|WS_TABSTOP|ES_AUTOHSCROLL, 24, 470, 595, 32, 0, hFontBold)
 
-	hLblStats = createControl("STATIC", "", WS_VISIBLE|WS_CHILD, 24, 432, 470, 24, 0, hFontNorm)
-	createControl("BUTTON", "🔽 Thu xuống Khay", WS_VISIBLE|WS_CHILD|WS_TABSTOP|BS_PUSHBUTTON, 500, 426, 119, 30, ID_BTN_HIDE, hFontNorm)
+	createControl("BUTTON", "🧹 Xóa ô thử", WS_VISIBLE|WS_CHILD|WS_TABSTOP|BS_PUSHBUTTON, 24, 512, 120, 30, ID_BTN_CLEAR_TEST, hFontNorm)
+	createControl("BUTTON", "🎲 Câu hát mẫu khác", WS_VISIBLE|WS_CHILD|WS_TABSTOP|BS_PUSHBUTTON, 154, 512, 165, 30, ID_BTN_NEXT_QUOTE, hFontNorm)
+	createControl("BUTTON", "🎤 Mở VuiCaHat.com", WS_VISIBLE|WS_CHILD|WS_TABSTOP|BS_PUSHBUTTON, 329, 512, 145, 30, ID_BTN_VUICAHAT, hFontNorm)
+	createControl("BUTTON", "🏢 Mở echipco.com", WS_VISIBLE|WS_CHILD|WS_TABSTOP|BS_PUSHBUTTON, 484, 512, 135, 30, ID_BTN_ECHIP, hFontNorm)
+
+	hLblStats = createControl("STATIC", "", WS_VISIBLE|WS_CHILD, 24, 560, 470, 24, 0, hFontNorm)
+	createControl("BUTTON", "🔽 Thu xuống Khay", WS_VISIBLE|WS_CHILD|WS_TABSTOP|BS_PUSHBUTTON, 500, 554, 119, 30, ID_BTN_HIDE, hFontNorm)
 
 	// Register System Tray Icon
 	nid = NOTIFYICONDATAW{

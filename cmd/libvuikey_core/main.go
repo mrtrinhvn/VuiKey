@@ -6,7 +6,9 @@ package main
 import "C"
 
 import (
+	"fmt"
 	"os"
+	"path/filepath"
 	"sync"
 	"time"
 	"unicode"
@@ -54,6 +56,13 @@ func VuiCoreReloadConfig() {
 	lastModTime = time.Time{}
 	syncConfigLocked()
 	globalE.Reset()
+}
+
+//export VuiCoreTriggerToolkit
+func VuiCoreTriggerToolkit() {
+	p := config.ToolkitTriggerPath()
+	_ = os.MkdirAll(filepath.Dir(p), 0755)
+	_ = os.WriteFile(p, []byte(fmt.Sprintf("%d", time.Now().UnixNano())), 0644)
 }
 
 //export VuiCoreReset

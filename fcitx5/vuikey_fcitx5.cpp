@@ -142,6 +142,14 @@ private:
             return;
         }
 
+        // Open VuiKey Text Toolkit on Ctrl+Shift+F6
+        if (key.check(Key(FcitxKey_F6, KeyStates{KeyState::Ctrl, KeyState::Shift}))) {
+            commitAndClear(ic, 0);
+            VuiCoreTriggerToolkit();
+            keyEvent.filterAndAccept();
+            return;
+        }
+
         // If Ctrl, Alt, or Super is pressed (e.g. Ctrl+A, Ctrl+Backspace, Ctrl+V, Ctrl+Z),
         // commit any active syllable and clear committedLine so selections/clipboard ops never leave stale state!
         if (key.states().testAny(KeyStates{KeyState::Ctrl_Alt, KeyState::Super})) {

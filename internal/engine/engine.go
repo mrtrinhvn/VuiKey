@@ -2,6 +2,7 @@ package engine
 
 import (
 	"strings"
+	"time"
 	"unicode"
 )
 
@@ -134,6 +135,8 @@ type Config struct {
 	SyllableSplit   bool              `json:"syllable_split"`
 	ModernToneStyle bool              `json:"modern_tone_style"` // oà, uý vs òa, úy
 	EnableMacros    bool              `json:"enable_macros"`
+	QuickTelex      bool              `json:"quick_telex"`       // cc->ch, gg->gi, kk->kh, nn->ng, pp->ph, qq->qu, tt->th
+	AutoCapSentence bool              `json:"auto_cap_sentence"` // Capitalize first letter after '.', '!', '?' + Space
 	Macros          map[string]string `json:"macros"`
 }
 
@@ -145,8 +148,18 @@ func DefaultConfig() Config {
 		SyllableSplit:   false,
 		ModernToneStyle: false,
 		EnableMacros:    false,
+		QuickTelex:      false,
+		AutoCapSentence: false,
 		Macros: map[string]string{
-			"vn": "Việt Nam",
+			"vn":    "Việt Nam",
+			"tphcm": "TP. Hồ Chí Minh",
+			"hn":    "Hà Nội",
+			"dc":    "được",
+			"ko":    "không",
+			"ng":    "người",
+			"/date": "{date}",
+			"/time": "{time}",
+			"/now":  "{datetime}",
 		},
 	}
 }
@@ -173,6 +186,9 @@ type Engine struct {
 	lineH            int    // Last observed caret height in pixels
 	justResetByMouse bool   // True right after InputContextReset (mouse click / selection)
 	reeditActive     bool   // True ONLY when user explicitly positioned cursor at a committed word via arrow keys, backspace, or mouse click
+	quickTelexKey    rune   // Tracks active QuickTelex consonant ('c','g','k','n','p','q','t') for 3rd-key undo
+	sawSentenceEnd   bool   // True right after '.', '!', '?'
+	pendingAutoCap   bool   // True after sentence-ending punctuation + Space
 }
 
 func NewEngine(cfg Config) *Engine {
@@ -205,6 +221,8 @@ func (e *Engine) ClearCommittedLine() {
 	e.lineH = 0
 	e.justResetByMouse = false
 	e.reeditActive = false
+	e.sawSentenceEnd = false
+	e.pendingAutoCap = false
 }
 
 // RecordCommittedText inserts committed text at the current cursor position in the committed line buffer.
@@ -315,6 +333,8 @@ func (e *Engine) MoveCommittedCursor(delta int) {
 func (e *Engine) OnClientReset() string {
 	syl := string(e.syllable)
 	e.Reset()
+	e.sawSentenceEnd = false
+	e.pendingAutoCap = false
 	if syl != "" {
 		e.RecordCommittedText(syl)
 		e.reeditActive = true
@@ -482,6 +502,7 @@ func (e *Engine) Reset() {
 	e.lastUndoKey = 0
 	e.delayedD = false
 	e.reeditActive = false
+	e.quickTelexKey = 0
 }
 
 // CurrentSyllable returns the currently tracked syllable on screen.
@@ -503,6 +524,9 @@ func (e *Engine) HandleBackspace() {
 	e.wordSealed = false
 	e.lastUndoKey = 0
 	e.delayedD = false
+	e.quickTelexKey = 0
+	e.sawSentenceEnd = false
+	e.pendingAutoCap = false
 	e.rawHistory = append([]rune(nil), e.syllable...)
 }
 
@@ -518,6 +542,8 @@ func (e *Engine) HandleNavigation(navType int) {
 		e.RecordCommittedText(string(e.syllable))
 	}
 	e.Reset()
+	e.sawSentenceEnd = false
+	e.pendingAutoCap = false
 	switch navType {
 	case 1:
 		e.MoveCommittedCursor(-1)
@@ -564,6 +590,107 @@ func shouldRestoreDoubleToneContinuation(undoKey rune, nextCh rune) bool {
 	return false
 }
 
+var quickTelexPairs = map[rune]rune{
+	'c': 'h',
+	'g': 'i',
+	'k': 'h',
+	'n': 'g',
+	'p': 'h',
+	'q': 'u',
+	't': 'h',
+}
+
+func expandMacroTokens(template string) string {
+	if !strings.ContainsRune(template, '{') {
+		return template
+	}
+	now := time.Now()
+	r := strings.NewReplacer(
+		"{date}", now.Format("02/01/2006"),
+		"{time}", now.Format("15:04"),
+		"{datetime}", now.Format("02/01/2006 15:04"),
+		"{iso_date}", now.Format("2006-01-02"),
+	)
+	return r.Replace(template)
+}
+
+func applyMacroCase(typedWord, expanded string) string {
+	if expanded == "" {
+		return ""
+	}
+	letters := 0
+	allUpper := true
+	firstUpper := false
+	for _, r := range typedWord {
+		if unicode.IsLetter(r) {
+			if letters == 0 {
+				firstUpper = unicode.IsUpper(r)
+			}
+			if !unicode.IsUpper(r) {
+				allUpper = false
+			}
+			letters++
+		}
+	}
+	if letters >= 2 && allUpper {
+		return strings.ToUpper(expanded)
+	}
+	if firstUpper {
+		runes := []rune(expanded)
+		runes[0] = unicode.ToUpper(runes[0])
+		return string(runes)
+	}
+	return expanded
+}
+
+func (e *Engine) hasMacroWithPrefix(prefix byte) bool {
+	if !e.Cfg.EnableMacros || len(e.Cfg.Macros) == 0 {
+		return false
+	}
+	for k, v := range e.Cfg.Macros {
+		if len(k) > 1 && k[0] == prefix && v != "" {
+			return true
+		}
+	}
+	return false
+}
+
+// lookupMacro checks active macros for the current syllable (or prefixed shortcut like /date) and returns (backspaces, replacement, ok).
+func (e *Engine) lookupMacro() (int, string, bool) {
+	if !e.Cfg.EnableMacros || len(e.Cfg.Macros) == 0 || len(e.syllable) == 0 {
+		return 0, "", false
+	}
+	word := string(e.syllable)
+	if tpl, ok := e.Cfg.Macros[word]; ok && tpl != "" {
+		return len(e.syllable), expandMacroTokens(tpl), true
+	}
+	lowerWord := strings.ToLower(word)
+	if lowerWord != word {
+		if tpl, ok := e.Cfg.Macros[lowerWord]; ok && tpl != "" {
+			return len(e.syllable), applyMacroCase(word, expandMacroTokens(tpl)), true
+		}
+	}
+	// Support prefixed macros like "/date", "/time", "/now" when preceded by start-of-line or space in Zero-Preedit mode
+	if len(e.committedLine) > 0 && e.committedCursor == len(e.committedLine) {
+		prefix := e.committedLine[len(e.committedLine)-1]
+		if !unicode.IsLetter(prefix) && !unicode.IsDigit(prefix) && !unicode.IsSpace(prefix) {
+			if len(e.committedLine) == 1 || unicode.IsSpace(e.committedLine[len(e.committedLine)-2]) {
+				prefixed := string(prefix) + word
+				if tpl, ok := e.Cfg.Macros[prefixed]; ok && tpl != "" {
+					return len(e.syllable) + 1, expandMacroTokens(tpl), true
+				}
+				lowerPrefixed := string(prefix) + lowerWord
+				if lowerPrefixed != prefixed {
+					if tpl, ok := e.Cfg.Macros[lowerPrefixed]; ok && tpl != "" {
+						return len(e.syllable) + 1, applyMacroCase(word, expandMacroTokens(tpl)), true
+					}
+				}
+			}
+		}
+	}
+	return 0, "", false
+}
+
 // CheckMacroOnSpace checks if the word just completed before Space matches a configured macro
 // or needs word-end phonotactic restoration (e.g. untoned stop-final "rôt" -> "root").
 func (e *Engine) CheckMacroOnSpace() (Action, bool) {
@@ -573,21 +700,26 @@ func (e *Engine) CheckMacroOnSpace() (Action, bool) {
 			e.RecordCommittedText(string(e.syllable))
 		}
 		e.Reset()
+		if e.sawSentenceEnd {
+			e.pendingAutoCap = true
+			e.sawSentenceEnd = false
+		}
 		e.RecordCommittedText(" ")
 		return Action{}, false
 	}
-	if e.Cfg.EnableMacros {
-		word := string(e.syllable)
-		if replacement, ok := e.Cfg.Macros[word]; ok && replacement != "" {
-			bs := len(e.syllable)
-			e.Reset()
-			e.RecordCommittedText(replacement + " ")
-			return Action{
-				Swallow:    false, // Let space happen or include space
-				Backspaces: bs,
-				CommitText: replacement,
-			}, true
+	e.sawSentenceEnd = false
+	e.pendingAutoCap = false
+	if bs, replacement, ok := e.lookupMacro(); ok {
+		if bs > len(e.syllable) {
+			e.RecordCommittedBackspace(bs - len(e.syllable))
 		}
+		e.Reset()
+		e.RecordCommittedText(replacement + " ")
+		return Action{
+			Swallow:    false, // Let space happen or include space
+			Backspaces: bs,
+			CommitText: replacement,
+		}, true
 	}
 	if e.shouldRestoreUntonedStopFinalOnWordEnd() {
 		oldSyl := append([]rune(nil), e.syllable...)
@@ -646,12 +778,23 @@ func (e *Engine) ProcessKey(ch rune) Action {
 
 	// Non-letter/digit punctuation commits any active syllable and resets the syllable state.
 	if !unicode.IsLetter(ch) && !unicode.IsDigit(ch) {
+		isSentencePunct := ch == '.' || ch == '!' || ch == '?'
 		if e.shouldRestoreUntonedStopFinalOnWordEnd() {
 			oldSyl := append([]rune(nil), e.syllable...)
 			target := append(append([]rune(nil), e.rawHistory...), ch)
 			bs, ins := ComputeMinimalDiff(oldSyl, target)
 			e.Reset()
 			e.RecordCommittedText(string(target))
+			if isSentencePunct {
+				e.sawSentenceEnd = true
+				e.pendingAutoCap = false
+			} else if ch == ' ' && e.sawSentenceEnd {
+				e.pendingAutoCap = true
+				e.sawSentenceEnd = false
+			} else {
+				e.sawSentenceEnd = false
+				e.pendingAutoCap = false
+			}
 			return Action{
 				Swallow:    true,
 				Backspaces: bs,
@@ -663,8 +806,26 @@ func (e *Engine) ProcessKey(ch rune) Action {
 		}
 		e.Reset()
 		e.RecordCommittedText(string(ch))
+		if isSentencePunct {
+			e.sawSentenceEnd = true
+			e.pendingAutoCap = false
+		} else if ch == ' ' && e.sawSentenceEnd {
+			e.pendingAutoCap = true
+			e.sawSentenceEnd = false
+		} else if ch != ' ' {
+			e.sawSentenceEnd = false
+			e.pendingAutoCap = false
+		}
 		return Action{Swallow: false}
 	}
+
+	autoCapped := false
+	if len(e.syllable) == 0 && e.Cfg.AutoCapSentence && e.pendingAutoCap && unicode.IsLower(ch) {
+		ch = unicode.ToUpper(ch)
+		autoCapped = true
+	}
+	e.sawSentenceEnd = false
+	e.pendingAutoCap = false
 
 	// Digits only participate if VNI mode is active and syllable is non-empty.
 	if unicode.IsDigit(ch) && e.Cfg.Mode == ModeTelex {
@@ -713,6 +874,47 @@ func (e *Engine) ProcessKey(ch rune) Action {
 		e.syllable = append(e.syllable, ch)
 		return Action{Swallow: false}
 	}
+
+	// QuickTelex: double initial consonant shortcuts (cc->ch, gg->gi, kk->kh, nn->ng, pp->ph, qq->qu, tt->th) and 3rd-key undo
+	// Must run BEFORE SmartEnglish prefix guard so "cc", "kk", "pp", "tt" expand cleanly when QuickTelex is enabled.
+	if e.Cfg.QuickTelex && e.Cfg.Mode != ModeVNI && !e.wordSealed {
+		lc := unicode.ToLower(ch)
+		if e.quickTelexKey != 0 && len(e.syllable) == 2 && lc == e.quickTelexKey {
+			oldSyl := append([]rune(nil), e.syllable...)
+			second := e.quickTelexKey
+			if unicode.IsUpper(e.syllable[1]) {
+				second = unicode.ToUpper(second)
+			}
+			e.syllable = []rune{e.syllable[0], second}
+			e.rawHistory = []rune{e.syllable[0], second}
+			e.wordSealed = true
+			e.quickTelexKey = 0
+			bs, ins := ComputeMinimalDiff(oldSyl, e.syllable)
+			return Action{
+				Swallow:    true,
+				Backspaces: bs,
+				CommitText: ins,
+			}
+		}
+		if len(e.syllable) == 1 && len(e.rawHistory) == 2 && unicode.ToLower(e.syllable[0]) == lc {
+			if pairChar, ok := quickTelexPairs[lc]; ok {
+				if unicode.IsUpper(ch) {
+					pairChar = unicode.ToUpper(pairChar)
+				}
+				oldSyl := append([]rune(nil), e.syllable...)
+				e.syllable = []rune{e.syllable[0], pairChar}
+				e.rawHistory = append([]rune(nil), e.syllable...)
+				e.quickTelexKey = lc
+				bs, ins := ComputeMinimalDiff(oldSyl, e.syllable)
+				return Action{
+					Swallow:    true,
+					Backspaces: bs,
+					CommitText: ins,
+				}
+			}
+		}
+	}
+	e.quickTelexKey = 0
 
 	// Check Smart English Guard on raw prefix
 	if e.Cfg.SmartEnglish && isEnglishOnlyPrefix(e.syllable, ch) {
@@ -790,6 +992,10 @@ func (e *Engine) ProcessKey(ch rune) Action {
 			e.wordSealed = true
 		}
 		bs, ins := ComputeMinimalDiff(oldSyl, e.syllable)
+		if autoCapped && len(oldSyl) == 0 && len(e.syllable) > 0 {
+			bs = 0
+			ins = string(e.syllable)
+		}
 		return Action{
 			Swallow:    true,
 			Backspaces: bs,
@@ -802,13 +1008,20 @@ func (e *Engine) ProcessKey(ch rune) Action {
 	if e.Cfg.SmartEnglish && checkAutoRestoreEnglish(e.syllable, e.rawHistory) {
 		e.syllable = append([]rune(nil), e.rawHistory...)
 		e.wordSealed = true
-		if string(oldSyl)+string(ch) != string(e.syllable) {
+		if autoCapped || string(oldSyl)+string(ch) != string(e.syllable) {
 			bs, ins := ComputeMinimalDiff(oldSyl, e.syllable)
 			return Action{
 				Swallow:    true,
 				Backspaces: bs,
 				CommitText: ins,
 			}
+		}
+	}
+	if autoCapped {
+		return Action{
+			Swallow:    true,
+			Backspaces: 0,
+			CommitText: string(ch),
 		}
 	}
 	return Action{Swallow: false}
@@ -955,7 +1168,24 @@ func (e *Engine) ProcessKeyForIME(ch rune) (commitPrefix string, currentPreedit 
 
 	// Non-letter/digit (such as Space, punctuation): commit current syllable + ch together atomically!
 	if !unicode.IsLetter(ch) && !unicode.IsDigit(ch) {
+		isSentencePunct := ch == '.' || ch == '!' || ch == '?'
+		if ch == '/' && len(e.syllable) == 0 && e.hasMacroWithPrefix('/') {
+			e.sawSentenceEnd = false
+			e.pendingAutoCap = false
+			e.syllable = []rune{'/'}
+			e.rawHistory = []rune{'/'}
+			return "", "/", true
+		}
 		if len(e.syllable) > 0 {
+			if ch == ' ' {
+				if _, replacement, ok := e.lookupMacro(); ok {
+					e.sawSentenceEnd = false
+					e.pendingAutoCap = false
+					e.Reset()
+					e.RecordCommittedText(replacement + " ")
+					return replacement + " ", "", true
+				}
+			}
 			word := string(e.syllable)
 			if e.shouldRestoreUntonedStopFinalOnWordEnd() {
 				word = string(e.rawHistory)
@@ -963,12 +1193,35 @@ func (e *Engine) ProcessKeyForIME(ch rune) (commitPrefix string, currentPreedit 
 			out := word + string(ch)
 			e.Reset()
 			e.RecordCommittedText(out)
+			if isSentencePunct {
+				e.sawSentenceEnd = true
+				e.pendingAutoCap = false
+			} else {
+				e.sawSentenceEnd = false
+				e.pendingAutoCap = false
+			}
 			return out, "", true
 		}
 		e.Reset()
 		e.RecordCommittedText(string(ch))
+		if isSentencePunct {
+			e.sawSentenceEnd = true
+			e.pendingAutoCap = false
+		} else if ch == ' ' && e.sawSentenceEnd {
+			e.pendingAutoCap = true
+			e.sawSentenceEnd = false
+		} else if ch != ' ' {
+			e.sawSentenceEnd = false
+			e.pendingAutoCap = false
+		}
 		return "", "", false
 	}
+
+	if len(e.syllable) == 0 && e.Cfg.AutoCapSentence && e.pendingAutoCap && unicode.IsLower(ch) {
+		ch = unicode.ToUpper(ch)
+	}
+	e.sawSentenceEnd = false
+	e.pendingAutoCap = false
 
 	// Digits in Telex mode end the current syllable
 	if unicode.IsDigit(ch) && e.Cfg.Mode == ModeTelex {
@@ -1005,6 +1258,11 @@ func (e *Engine) ProcessKeyForIME(ch rune) (commitPrefix string, currentPreedit 
 
 	e.rawHistory = append(e.rawHistory, ch)
 
+	if len(e.syllable) > 0 && e.syllable[0] == '/' {
+		e.syllable = append(e.syllable, ch)
+		return "", string(e.syllable), true
+	}
+
 	if e.wordSealed {
 		if e.Cfg.SmartEnglish && e.lastUndoKey != 0 {
 			prevUndo := e.lastUndoKey
@@ -1017,6 +1275,33 @@ func (e *Engine) ProcessKeyForIME(ch rune) (commitPrefix string, currentPreedit 
 		e.syllable = append(e.syllable, ch)
 		return "", string(e.syllable), true
 	}
+
+	if e.Cfg.QuickTelex && e.Cfg.Mode != ModeVNI && !e.wordSealed {
+		lc := unicode.ToLower(ch)
+		if e.quickTelexKey != 0 && len(e.syllable) == 2 && lc == e.quickTelexKey {
+			second := e.quickTelexKey
+			if unicode.IsUpper(e.syllable[1]) {
+				second = unicode.ToUpper(second)
+			}
+			e.syllable = []rune{e.syllable[0], second}
+			e.rawHistory = []rune{e.syllable[0], second}
+			e.wordSealed = true
+			e.quickTelexKey = 0
+			return "", string(e.syllable), true
+		}
+		if len(e.syllable) == 1 && len(e.rawHistory) == 2 && unicode.ToLower(e.syllable[0]) == lc {
+			if pairChar, ok := quickTelexPairs[lc]; ok {
+				if unicode.IsUpper(ch) {
+					pairChar = unicode.ToUpper(pairChar)
+				}
+				e.syllable = []rune{e.syllable[0], pairChar}
+				e.rawHistory = append([]rune(nil), e.syllable...)
+				e.quickTelexKey = lc
+				return "", string(e.syllable), true
+			}
+		}
+	}
+	e.quickTelexKey = 0
 
 	if e.Cfg.SmartEnglish && isEnglishOnlyPrefix(e.syllable, ch) {
 		e.wordSealed = true

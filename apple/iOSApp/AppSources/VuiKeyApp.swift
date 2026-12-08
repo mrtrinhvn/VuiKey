@@ -18,6 +18,11 @@ struct MainTabView: View {
                     Label("Gõ Thử", systemImage: "keyboard.fill")
                 }
 
+            TextToolsView()
+                .tabItem {
+                    Label("Công Cụ", systemImage: "wrench.and.screwdriver.fill")
+                }
+
             SetupGuideView()
                 .tabItem {
                     Label("Kích Hoạt", systemImage: "gearshape.2.fill")
