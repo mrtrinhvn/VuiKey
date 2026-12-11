@@ -51,8 +51,8 @@ echo "➔ [2/4] Running VuiKeyEngine Kotlin Unit Tests..."
 echo "➔ [3/4] Building Release APK & Google Play App Bundle (.aab)..."
 "$GRADLE_BIN" assembleRelease bundleRelease --no-daemon
 
-cp -f "$ROOT_DIR/android/app/build/outputs/apk/release/app-release.apk" "$ROOT_DIR/dist/VuiKey-1.0.0-android.apk"
-cp -f "$ROOT_DIR/android/app/build/outputs/bundle/release/app-release.aab" "$ROOT_DIR/dist/VuiKey-1.0.0-android-playstore.aab"
+cp -f "$ROOT_DIR/android/app/build/outputs/apk/release/app-release.apk" "$ROOT_DIR/dist/VuiKey-1.0.5-android.apk"
+cp -f "$ROOT_DIR/android/app/build/outputs/bundle/release/app-release.aab" "$ROOT_DIR/dist/VuiKey-1.0.5-android-playstore.aab"
 
 echo "✅ Built Android Release Artifacts:"
-ls -lh "$ROOT_DIR/dist/VuiKey-1.0.0-android.apk" "$ROOT_DIR/dist/VuiKey-1.0.0-android-playstore.aab"
+ls -lh "$ROOT_DIR/dist/VuiKey-1.0.5-android.apk" "$ROOT_DIR/dist/VuiKey-1.0.5-android-playstore.aab"

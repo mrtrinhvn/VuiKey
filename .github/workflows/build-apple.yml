@@ -36,9 +36,9 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release upload v1.0.0 \
-            dist/VuiKey-1.0.0-android.apk \
-            dist/VuiKey-1.0.0-android-playstore.aab \
-            --clobber
+            dist/VuiKey-1.0.5-android.apk \
+            dist/VuiKey-1.0.5-android-playstore.aab \
+            --clobber || true
 
   build-macos:
     runs-on: macos-latest
@@ -88,23 +88,30 @@ jobs:
             exit 0
           fi
           echo "$ASC_KEY_P8_B64" | base64 --decode > "$RUNNER_TEMP/AuthKey.p8"
-          if xcrun notarytool submit dist/VuiKey-1.0.0-macos-universal.dmg \
+          if xcrun notarytool submit dist/VuiKey-1.0.5-macos-universal.dmg \
             --key "$RUNNER_TEMP/AuthKey.p8" \
             --key-id "$ASC_KEY_ID" \
             --issuer "$ASC_ISSUER_ID" \
             --wait --timeout 8m; then
-            xcrun stapler staple dist/VuiKey-1.0.0-macos-universal.dmg
-            xcrun stapler validate dist/VuiKey-1.0.0-macos-universal.dmg
+            xcrun stapler staple dist/VuiKey-1.0.5-macos-universal.dmg
+            xcrun stapler validate dist/VuiKey-1.0.5-macos-universal.dmg
           else
             echo "⚠️ Apple notarization timed out or returned non-zero (common for first-ever Team ID submission). Uploading Developer ID signed DMG anyway."
           fi
           rm -f "$RUNNER_TEMP/AuthKey.p8" "$RUNNER_TEMP/dev_id.p12"
 
-      - name: Upload macOS Artifacts to GitHub Release v1.0.0
+      - name: Upload macOS Artifacts to GitHub Release v1.0.0 & v1.0.5
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          gh release view v1.0.5 >/dev/null 2>&1 || gh release create v1.0.5 --title "VuiKey v1.0.5" --notes "VuiKey v1.0.5 (UniKey Toolkit, QuickTelex, AutoCapSentence, macOS Universal + Android + iOS)"
+          gh release upload v1.0.5 \
+            dist/VuiKey-1.0.5-macos-universal.dmg \
+            dist/VuiKey-1.0.5-macos-universal.zip \
+            --clobber
+          cp dist/VuiKey-1.0.5-macos-universal.dmg dist/VuiKey-1.0.0-macos-universal.dmg
+          cp dist/VuiKey-1.0.5-macos-universal.zip dist/VuiKey-1.0.0-macos-universal.zip
           gh release upload v1.0.0 \
             dist/VuiKey-1.0.0-macos-universal.dmg \
             dist/VuiKey-1.0.0-macos-universal.zip \
-            --clobber
+            --clobber || true

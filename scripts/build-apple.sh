@@ -24,7 +24,7 @@ fi
 if [[ "$(uname -s)" == "Darwin" ]]; then
     echo "➔ [3/3] Building macOS Universal Binary (arm64 + amd64) -> dist/VuiKey.app..."
     APP_DIR="$ROOT_DIR/dist/VuiKey.app"
-    rm -rf "$APP_DIR" "$ROOT_DIR/dist/VuiKey-1.0.0-macos-universal.zip" "$ROOT_DIR/dist/VuiKey-1.0.0-macos-universal.dmg"
+    rm -rf "$APP_DIR" "$ROOT_DIR/dist/VuiKey-1.0.5-macos-universal.zip" "$ROOT_DIR/dist/VuiKey-1.0.5-macos-universal.dmg"
     mkdir -p "$APP_DIR/Contents/MacOS" "$APP_DIR/Contents/Resources" "$ROOT_DIR/build"
 
     CGO_ENABLED=1 GOOS=darwin GOARCH=arm64 go build -ldflags="-s -w" -o "$ROOT_DIR/build/vuikey_darwin_arm64" ./cmd/vuikey_darwin
@@ -34,6 +34,17 @@ if [[ "$(uname -s)" == "Darwin" ]]; then
         "$ROOT_DIR/build/vuikey_darwin_arm64" \
         "$ROOT_DIR/build/vuikey_darwin_amd64"
     chmod +x "$APP_DIR/Contents/MacOS/VuiKey"
+
+    ICON_SRC="$ROOT_DIR/apple/iOSApp/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
+    if [[ -f "$ICON_SRC" ]]; then
+        ICONSET="$ROOT_DIR/build/VuiKey.iconset"
+        rm -rf "$ICONSET" && mkdir -p "$ICONSET"
+        for sz in 16 32 64 128 256 512; do
+            sips -z $sz $sz "$ICON_SRC" --out "$ICONSET/icon_${sz}x${sz}.png" >/dev/null
+            sips -z $((sz*2)) $((sz*2)) "$ICON_SRC" --out "$ICONSET/icon_${sz}x${sz}@2x.png" >/dev/null
+        done
+        iconutil -c icns "$ICONSET" -o "$APP_DIR/Contents/Resources/AppIcon.icns"
+    fi
 
     cat > "$APP_DIR/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
@@ -48,12 +59,14 @@ if [[ "$(uname -s)" == "Darwin" ]]; then
     <string>VuiKey</string>
     <key>CFBundleDisplayName</key>
     <string>VuiKey Vietnamese Input</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleVersion</key>
-    <string>103</string>
+    <string>105</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.0.3</string>
+    <string>1.0.5</string>
     <key>LSMinimumSystemVersion</key>
     <string>12.0</string>
     <key>LSUIElement</key>
@@ -74,7 +87,7 @@ EOF
     fi
 
     # Create .zip archive (preserving macOS bundle metadata)
-    (cd "$ROOT_DIR/dist" && ditto -c -k --sequesterRsrc --keepParent "VuiKey.app" "VuiKey-1.0.0-macos-universal.zip")
+    (cd "$ROOT_DIR/dist" && ditto -c -k --sequesterRsrc --keepParent "VuiKey.app" "VuiKey-1.0.5-macos-universal.zip")
 
     # Create .dmg installer image
     DMG_STAGE="$ROOT_DIR/build/dmg_stage"
@@ -82,15 +95,15 @@ EOF
     mkdir -p "$DMG_STAGE"
     cp -R "$APP_DIR" "$DMG_STAGE/"
     ln -s /Applications "$DMG_STAGE/Applications"
-    hdiutil create -volname "VuiKey" -srcfolder "$DMG_STAGE" -ov -format UDZO "$ROOT_DIR/dist/VuiKey-1.0.0-macos-universal.dmg"
+    hdiutil create -volname "VuiKey" -srcfolder "$DMG_STAGE" -ov -format UDZO "$ROOT_DIR/dist/VuiKey-1.0.5-macos-universal.dmg"
     if [[ -n "${APPLE_SIGN_IDENTITY:-}" ]]; then
-        codesign --force --timestamp --sign "$APPLE_SIGN_IDENTITY" "$ROOT_DIR/dist/VuiKey-1.0.0-macos-universal.dmg"
+        codesign --force --timestamp --sign "$APPLE_SIGN_IDENTITY" "$ROOT_DIR/dist/VuiKey-1.0.5-macos-universal.dmg"
     fi
 
     echo "✅ Built macOS Universal App:"
     echo "   • dist/VuiKey.app"
-    echo "   • dist/VuiKey-1.0.0-macos-universal.zip"
-    echo "   • dist/VuiKey-1.0.0-macos-universal.dmg"
+    echo "   • dist/VuiKey-1.0.5-macos-universal.zip"
+    echo "   • dist/VuiKey-1.0.5-macos-universal.dmg"
 else
     echo "➔ [3/3] Host is $(uname -s) (macOS Cocoa/CGEventTap requires Xcode SDK on macOS to link)."
     echo "        Run ./scripts/build-apple.sh on a Mac or GitHub Actions macos-latest runner to produce dist/VuiKey.app."
